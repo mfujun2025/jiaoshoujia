@@ -35,7 +35,7 @@ jiaoshoujia/
 │   ├── skin/js/clone.js   原生 JS：轮播 / 跑马灯 / 抽屉导航 / 搜索 / 目录
 │   ├── skin/images/       站标、轮播图、内页横幅、场景卡、图标
 │   ├── images/            文章配图（封面 + 缩略图）
-│   ├── original/          原站抓取的主视觉与栏目配图（56 张）
+│   ├── original/          原站抓取的主视觉与栏目配图（17 张）
 │   └── standards/         规范标准资料库的可下载文件（PDF / XLSX）
 ├── original_data/      原站抓取结果（pages.json / news.json / images/）
 ├── public/             构建产物，直接部署这一层
@@ -44,7 +44,7 @@ jiaoshoujia/
 ├── standards.json      规范标准资料库的数据（分组、文号、来源、格式说明）
 ├── build.py            构建脚本：content/ + *.json + original_data/ → public/
 ├── check.py            产物自检：内链、占位符、路由、索引一致性、原站内容归位
-├── deploy.py           发布脚本：走 GitHub REST API 推送
+├── deploy.py           发布脚本：走 GitHub REST API 增量推送（本地算 blob SHA 比对，只传变更文件）
 ├── fetch_original.py   抓取原站线上内容（列表 / 详情 / 图集 / 配图，带缓存）
 ├── process_original.py 原站内容后处理（图片本地化、外链站内化、结构化字段）
 ├── gen_assets.py       生成站标、轮播图、底图、内页横幅
@@ -130,7 +130,7 @@ python deploy.py --source
 | `/standards/` | 规范标准资料库（可下载原文） |
 | `/search/` | 站内搜索 |
 | `/sitemap/` | HTML 版站点地图 |
-| `/original/` | 原站抓取的 56 张图片（正文配图、产品图、案例图、主视觉） |
+| `/original/` | 原站抓取的 69 张图片（正文配图、产品图、案例图、主视觉，全部本地化，无外站热链） |
 
 ### 不做分类
 
