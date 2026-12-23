@@ -817,9 +817,11 @@ def build_home(site, cats, posts, pages, orig):
         {"text": "企业视频", "url": "/about/vod/"},
         {"text": "厂区一览", "url": "/about/factory/"},
     ]
+    # 原站按钮文案自带一个「+」（视觉上是箭头），统一规整成「文案 +」，别叠成「+ +」
     cb = "".join(
         '<div class="cb-item"><a href="%s">%s +</a></div>'
-        % (c.get("url") or "/about/", esc(c.get("text", "")))
+        % (c.get("url") or "/about/",
+           esc(c.get("text", "").strip().rstrip("+").strip()))
         for c in company_links
     )
     company_text = oh.get("company_text") or ""
@@ -829,6 +831,10 @@ def build_home(site, cats, posts, pages, orig):
             "架体选型、安全验收与事故案例复盘，按发布时间倒序统一放在新闻中心。"
             % len(posts)
         )
+    else:
+        # 原站公司简介段落照搬，但标明出处 —— 不能让读者误以为这是本站主体介绍
+        company_text = ("以下为原站「关于我们」栏目的原文介绍，"
+                        "介绍对象为江苏联强钢构科技有限公司：\n" + company_text)
 
     body = render(
         "home.html",
@@ -838,7 +844,7 @@ def build_home(site, cats, posts, pages, orig):
         NEWS_PANELS=news_panel_html(orig_news_items),
         BUSINESS_CARDS=business_cards_html(oh),
         ABOUT_TEXT=esc(company_text),
-        ABOUT_TITLE=esc(oh.get("company_title") or "脚手架.cn"),
+        ABOUT_TITLE=esc("公司简介"),
         ABOUT_BUTTONS=cb,
     )
     ld = json.dumps({
