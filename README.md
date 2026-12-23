@@ -35,7 +35,7 @@ jiaoshoujia/
 │   ├── skin/js/clone.js   原生 JS：轮播 / 跑马灯 / 抽屉导航 / 搜索 / 目录
 │   ├── skin/images/       站标、轮播图、内页横幅、场景卡、图标
 │   ├── images/            文章配图（封面 + 缩略图）
-│   ├── original/          原站抓取的主视觉与栏目配图（17 张）
+│   ├── original/          原站抓取的主视觉、4 张内页横幅与栏目配图（17 张）
 │   └── standards/         规范标准资料库的可下载文件（PDF / XLSX）
 ├── original_data/      原站抓取结果（pages.json / news.json / images/）
 ├── public/             构建产物，直接部署这一层
