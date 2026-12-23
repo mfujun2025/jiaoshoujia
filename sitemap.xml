@@ -76,31 +76,61 @@
     <loc>https://xn--kpuo4jd6z.cn/products/rule/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://xn--kpuo4jd6z.cn/products/scheme/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://xn--kpuo4jd6z.cn/products/type/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://xn--kpuo4jd6z.cn/products/safe/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://xn--kpuo4jd6z.cn/products/case/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://xn--kpuo4jd6z.cn/news/industry/page/2/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://xn--kpuo4jd6z.cn/news/industry/page/3/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://xn--kpuo4jd6z.cn/news/industry/page/4/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://xn--kpuo4jd6z.cn/news/industry/page/5/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://xn--kpuo4jd6z.cn/news/industry/page/6/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
   </url>
   <url>
     <loc>https://xn--kpuo4jd6z.cn/news/industry/jiaoshoujia-fangan-yingji-chuzhi/</loc>

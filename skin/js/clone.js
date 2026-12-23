@@ -214,7 +214,7 @@
           '<a class="card" href="/news/industry/' + it.s + '/">' +
             (it.th ? '<span class="card-thumb"><img src="/images/' + it.th + '" alt="" loading="lazy"></span>' : '') +
             '<div class="card-top">' +
-              '<span class="card-tag">' + esc(it.cn) + '</span>' +
+              '<span class="card-tag">资讯</span>' +
               '<span class="card-date">' + esc(it.d) + '</span>' +
             '</div>' +
             '<h3>' + highlight(it.t, tokens) + '</h3>' +
