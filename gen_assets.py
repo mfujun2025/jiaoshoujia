@@ -11,7 +11,7 @@
   banner2.jpg       1920x780 首页轮播图 2
   news-bg.jpg       1920x759 新闻中心深蓝底
   about-bg.jpg      1920x500 关于区块底图
-  ban-<key>.jpg     1920x500 内页横幅
+  （内页横幅不再自制：直接用原站 pan-about / pan-news / pan-contact / pan-pro 四张原图）
   qrcode.jpg        120x120  站点二维码
 """
 import os

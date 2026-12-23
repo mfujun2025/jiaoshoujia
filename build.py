@@ -940,7 +940,7 @@ def build_about(site, cats, posts, pages, orig):
         % (intro, "".join(cards))
     )
     body = inner_page(
-        banner="/skin/images/ban-about.jpg",
+        banner="/original/pan-about.jpg",
         page_title="关于我们",
         page_title_en="ABOUT US",
         crumbs=[("网站首页", "/"), ("关于我们", "/about/")],
@@ -1012,7 +1012,7 @@ def build_about(site, cats, posts, pages, orig):
                 % (esc(label), esc(ob_text or "此栏目暂无任何新增信息"), site_note)
             )
         body = inner_page(
-            banner="/skin/images/ban-about.jpg",
+            banner="/original/pan-about.jpg",
             page_title=label,
             page_title_en=en,
             crumbs=[("网站首页", "/"), ("关于我们", "/about/"), (label, "")],
@@ -1124,7 +1124,7 @@ def build_products(site, cats, posts, pages, orig):
            NEWS_CH, "".join(topic_cards))
     )
     body = inner_page(
-        banner="/skin/images/ban-products.jpg",
+        banner="/original/pan-pro.jpg",
         page_title="产品展示",
         page_title_en="PRODUCTS",
         crumbs=[("网站首页", "/"), ("产品展示", "/products/")],
@@ -1201,7 +1201,7 @@ def build_products(site, cats, posts, pages, orig):
             ITEMS=gal_html + item_html,
         )
         body = inner_page(
-            banner="/skin/images/ban-products.jpg",
+            banner="/original/pan-pro.jpg",
             page_title=label,
             page_title_en="PRODUCTS",
             crumbs=[("网站首页", "/"), ("产品展示", "/products/"), (label, "")],
@@ -1251,7 +1251,7 @@ def build_topics(site, cats, posts, pages):
         % (NEWS_CH, "".join(cards))
     )
     body = inner_page(
-        banner="/skin/images/ban-products.jpg",
+        banner="/original/pan-pro.jpg",
         page_title="技术专题",
         page_title_en="TOPICS",
         crumbs=[("网站首页", "/"), ("技术专题", "/topics/")],
@@ -1290,7 +1290,7 @@ def build_topics(site, cats, posts, pages):
             % (esc(c["name"]), topic_body, related_html)
         )
         body = inner_page(
-            banner="/skin/images/ban-products.jpg",
+            banner="/original/pan-pro.jpg",
             page_title=c["name"],
             page_title_en=c["name"].upper(),
             crumbs=[("网站首页", "/"), ("技术专题", "/topics/"), (c["name"], "")],
@@ -1342,7 +1342,7 @@ def build_case(site, cats, posts, pages, orig):
            cnt, NEWS_CH)
     )
     body = inner_page(
-        banner="/skin/images/ban-case.jpg",
+        banner="/original/pan-about.jpg",
         page_title="工程案例",
         page_title_en="CASES",
         crumbs=[("网站首页", "/"), ("工程案例", "/case/")],
@@ -1373,7 +1373,7 @@ def build_case(site, cats, posts, pages, orig):
                       '<img src="%s" alt="%s"></div>'
                       % (orig_img(it.get("img_local")), esc(it.get("alt") or it.get("title"))))
         dbody = inner_page(
-            banner="/skin/images/ban-case.jpg",
+            banner="/original/pan-about.jpg",
             page_title=it.get("title") or "工程案例",
             page_title_en="CASE",
             crumbs=[("网站首页", "/"), ("工程案例", "/case/"),
@@ -1441,7 +1441,7 @@ def build_news(site, cats, posts, pages, orig_news):
         % (len(all_items), pages.get("news-index", {}).get("html", ""), panels, archive)
     )
     body = inner_page(
-        banner="/skin/images/ban-news.jpg",
+        banner="/original/pan-news.jpg",
         page_title="新闻中心",
         page_title_en="NEWS",
         crumbs=[("网站首页", "/"), ("新闻中心", "/news/")],
@@ -1473,7 +1473,7 @@ def build_news(site, cats, posts, pages, orig_news):
            news_list_html(dyn_items))
     )
     body = inner_page(
-        banner="/skin/images/ban-dynamics.jpg",
+        banner="/original/pan-news.jpg",
         page_title="公司动态",
         page_title_en="COMPANY DYNAMICS",
         crumbs=[("网站首页", "/"), ("新闻中心", "/news/"), ("公司动态", "")],
@@ -1513,7 +1513,7 @@ def build_news(site, cats, posts, pages, orig_news):
             "%s" % (len(items), list_body)
         )
         body = inner_page(
-            banner="/skin/images/ban-industry.jpg",
+            banner="/original/pan-news.jpg",
             page_title="行业新闻",
             page_title_en="INDUSTRY NEWS",
             crumbs=[("网站首页", "/"), ("新闻中心", "/news/"), ("行业新闻", "")],
@@ -1586,7 +1586,7 @@ def build_articles(site, cats, posts, pages):
             PREV_NEXT=prev_next,
         )
         body = inner_page(
-            banner="/skin/images/ban-industry.jpg",
+            banner="/original/pan-news.jpg",
             page_title="行业新闻",
             page_title_en="INDUSTRY NEWS",
             crumbs=[("网站首页", "/"), ("新闻中心", "/news/"), ("行业新闻", "")],
@@ -1644,7 +1644,7 @@ def build_original_articles(site, cats, orig_news):
             PREV_NEXT="",
         )
         body = inner_page(
-            banner="/skin/images/ban-industry.jpg",
+            banner="/original/pan-news.jpg",
             page_title=ch_name,
             page_title_en="INDUSTRY NEWS" if ch == "industry" else "COMPANY DYNAMICS",
             crumbs=[("网站首页", "/"), ("新闻中心", "/news/"), (ch_name, "")],
@@ -1729,7 +1729,7 @@ def build_feedback(site, cats, posts, pages, orig):
         % (pages.get("feedback", {}).get("html", ""), form_html)
     )
     body = inner_page(
-        banner="/skin/images/ban-feedback.jpg",
+        banner="/original/pan-contact.jpg",
         page_title="客户反馈",
         page_title_en="FEEDBACK",
         crumbs=[("网站首页", "/"), ("客户反馈", "/feedback/")],
@@ -1779,7 +1779,7 @@ def build_contact(site, cats, posts, pages, orig):
         % (pages.get("contact", {}).get("html", ""), origin_block)
     )
     body = inner_page(
-        banner="/skin/images/ban-contact.jpg",
+        banner="/original/pan-contact.jpg",
         page_title="联系我们",
         page_title_en="CONTACT US",
         crumbs=[("网站首页", "/"), ("联系我们", "/contact/")],
@@ -1882,7 +1882,7 @@ def build_standards(site, cats, posts, pages):
         COPYRIGHT=_inline(st["copyright"]),
     )
     body = inner_page(
-        banner="/skin/images/ban-standards.jpg",
+        banner="/original/pan-news.jpg",
         page_title="规范资料库",
         page_title_en="STANDARDS LIBRARY",
         crumbs=[("网站首页", "/"), ("规范资料库", "/standards/")],
@@ -1908,7 +1908,7 @@ def build_search(site, cats, posts, pages):
     content = render("search.html")
     body = inner_page(
         banner="/skin/images/ban-search.jpg" if (STATIC_DIR / "skin" / "images" / "ban-search.jpg").is_file()
-        else "/skin/images/ban-news.jpg",
+        else "/original/pan-news.jpg",
         page_title="站内搜索",
         page_title_en="SEARCH",
         crumbs=[("网站首页", "/"), ("站内搜索", "/search/")],
@@ -1946,7 +1946,7 @@ def build_sitemap_page(site, cats, posts, pages, all_pages):
         SITEMAP_CONTENT="".join(blocks),
     )
     body = inner_page(
-        banner="/skin/images/ban-news.jpg",
+        banner="/original/pan-news.jpg",
         page_title="站点地图",
         page_title_en="SITEMAP",
         crumbs=[("网站首页", "/"), ("站点地图", "/sitemap/")],
@@ -2078,7 +2078,7 @@ def build_404(site, cats):
         '</div><div class="card-grid">%s</div>' % links
     )
     body = inner_page(
-        banner="/skin/images/ban-news.jpg",
+        banner="/original/pan-news.jpg",
         page_title="404",
         page_title_en="NOT FOUND",
         crumbs=[("网站首页", "/"), ("404", "")],
