@@ -12,11 +12,38 @@
   "author": "脚手架.cn 编辑部",
   "author_note": "本站内容由编辑部依据现行规范与公开发布的政府文件整理，涉及具体项目时以经审批的专项施工方案为准。",
   "nav": [
-    { "label": "首页", "url": "/" },
-    { "label": "规范标准", "url": "/standards/" },
-    { "label": "方案资讯", "url": "/news/" },
-    { "label": "架体类型", "url": "/category/type/" },
-    { "label": "安全验收", "url": "/category/safe/" },
-    { "label": "搜索", "url": "/search/" }
+    { "label": "网站首页", "url": "/" },
+    {
+      "label": "关于我们",
+      "url": "/about/",
+      "children": [
+        { "label": "本站简介", "url": "/about/profile/" },
+        { "label": "收录与荣誉", "url": "/about/honor/" },
+        { "label": "更新记录", "url": "/about/vod/" },
+        { "label": "站点全景", "url": "/about/factory/" }
+      ]
+    },
+    {
+      "label": "产品展示",
+      "url": "/products/",
+      "children": [
+        { "label": "规范与政策", "url": "/products/rule/" },
+        { "label": "专项方案", "url": "/products/scheme/" },
+        { "label": "架体类型", "url": "/products/type/" },
+        { "label": "安全与验收", "url": "/products/safe/" },
+        { "label": "事故案例", "url": "/products/case/" }
+      ]
+    },
+    { "label": "工程案例", "url": "/case/" },
+    {
+      "label": "新闻中心",
+      "url": "/news/",
+      "children": [
+        { "label": "公司动态", "url": "/news/dynamics/" },
+        { "label": "行业新闻", "url": "/news/industry/" }
+      ]
+    },
+    { "label": "客户反馈", "url": "/feedback/" },
+    { "label": "联系我们", "url": "/contact/" }
   ]
 }

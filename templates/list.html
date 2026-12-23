@@ -1,22 +1,11 @@
-<div class="wrap">
-  <nav class="breadcrumb" aria-label="面包屑">{{BREADCRUMB}}</nav>
-  <div class="page-head">
-    <h1>{{H1}}</h1>
-    <p class="page-sub">{{SUB}}</p>
-  </div>
-
-  <div class="toolbar">
-    <div class="filter-row">
-      <span class="filter-label">分类</span>
-      <div class="chips">{{FILTER_CHIPS}}</div>
-    </div>
-    <form class="inline-search" action="/search/" method="get" role="search">
-      <input type="search" name="q" placeholder="搜关键词…" aria-label="站内搜索关键词" autocomplete="off">
-      <button type="submit">搜索</button>
-    </form>
-  </div>
-
-  {{LIST_BODY}}
-
-  {{PAGER}}
+<!-- 资讯列表页（原站 NewsList 结构：左图 + 右日期 + 标题 + 摘要） -->
+<div class="filter-row">
+  <span class="filter-label">分类</span>
+  <div class="chips">{{FILTER_CHIPS}}</div>
 </div>
+
+<div class="NewsList">
+  <ul>{{LIST_BODY}}</ul>
+</div>
+
+{{PAGER}}

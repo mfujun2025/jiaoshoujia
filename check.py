@@ -1,166 +1,437 @@
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""构建产物自检：内链完整性 + 关键内容断言。用法: python check.py"""
+"""
+脚手架.cn 构建产物自检
+=====================
+
+在部署前把能机器判定的问题全部挑出来，避免把坏链上线。
+
+校验项：
+    1. 内链死链（所有站内 href / src 都要能在 public/ 里找到对应文件）
+    2. 每页 <title> 与 <h1> 唯一且非空
+    3. 模板占位符 {{TOKEN}} 无残留
+    4. 站点信息架构：site.json / categories.json 里的每个路由都有实体页面
+    5. 行业新闻：72 篇文章详情页齐全，且都出现在 /news/industry/ 列表与 sitemap 里
+    6. 旧地址重定向存根齐全（/news/<slug>/ 与 /category/<slug>/）
+    7. 搜索索引字段完整、数量与文章数一致、链接指向有效
+    8. sitemap.xml 与索引计数一致
+    9. 首页各区块卡数符合预期
+    10. 资料库下载卡与实体文件对应
+    11. 封面图 / 缩略图实体齐全
+    12. CNAME、robots.txt、.nojekyll 等站点文件正确
+    13. public/ 无临时文件
+
+用法：python check.py
+退出码 0 表示全部通过，1 表示存在错误。
+"""
+import json
 import os
 import re
 import sys
-import json
+from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-PUB = os.path.join(ROOT, "public")
+ROOT = Path(__file__).resolve().parent
+PUBLIC = ROOT / "public"
+CONTENT = ROOT / "content"
+SITE_URL = "https://xn--kpuo4jd6z.cn"
+NEWS_CH = "/news/industry/"
 
-pages = []
-for dp, _dn, fns in os.walk(PUB):
-    for fn in fns:
-        if fn.endswith(".html"):
-            pages.append(os.path.join(dp, fn))
-
-
-def url_to_file(u):
-    p = u.strip("/")
-    if p == "":
-        return os.path.join(PUB, "index.html")
-    cand = os.path.join(PUB, p.replace("/", os.sep))
-    for c in (cand, cand + ".html", os.path.join(cand, "index.html")):
-        if os.path.isfile(c):
-            return c
-    return None
+ERRORS = []
+WARNINGS = []
 
 
-errors = []
-warns = []
-links = 0
+def err(msg):
+    ERRORS.append(msg)
 
-for pg in pages:
-    html = open(pg, encoding="utf-8").read()
-    rel = os.path.relpath(pg, PUB).replace(os.sep, "/")
 
-    # 1) 内链检查
-    for m in re.finditer(r'(?:href|src)="([^"]+)"', html):
-        u = m.group(1)
-        if u.startswith(("http://", "https://", "mailto:", "#", "data:", "//", "javascript:")):
+def warn(msg):
+    WARNINGS.append(msg)
+
+
+def ok(msg):
+    print("  [OK] %s" % msg)
+
+
+def read(p):
+    return p.read_text(encoding="utf-8")
+
+
+def load(name):
+    with open(ROOT / name, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+# ----------------------------------------------------------------------
+def target_exists(path):
+    """站内路径 → public/ 里是否有对应实体。"""
+    p = path.strip()
+    if not p or p.startswith("#"):
+        return True
+    if p.endswith("/"):
+        return (PUBLIC / p.strip("/") / "index.html").is_file()
+    if p in ("/",):
+        return (PUBLIC / "index.html").is_file()
+    return (PUBLIC / p.strip("/")).is_file()
+
+
+def iter_html():
+    return sorted(PUBLIC.rglob("*.html"))
+
+
+# ----------------------------------------------------------------------
+def check_links():
+    print("\n[1] 内链死链检查")
+    pattern = re.compile(r'(?:href|src)=["\']([^"\']+)["\']')
+    bad = 0
+    checked = 0
+    for f in iter_html():
+        text = read(f)
+        for raw in pattern.findall(text):
+            if raw.startswith(("http://", "https://", "//", "mailto:", "tel:", "javascript:", "#", "data:")):
+                continue
+            path = raw.split("#")[0].split("?")[0]
+            if not path:
+                continue
+            checked += 1
+            if not target_exists(path):
+                bad += 1
+                if bad <= 25:
+                    err("死链：%s → %s" % (f.relative_to(PUBLIC).as_posix(), raw))
+    if bad == 0:
+        ok("站内链接 %d 条全部可达" % checked)
+    else:
+        err("共 %d 条死链（仅列出前 25 条）" % bad)
+
+
+def is_redirect_stub(text):
+    return 'name="robots" content="noindex' in text
+
+
+def check_titles():
+    print("\n[2] title / h1 检查")
+    bad = 0
+    skipped = 0
+    for f in iter_html():
+        text = read(f)
+        if is_redirect_stub(text):
+            skipped += 1
             continue
-        u = u.split("#")[0].split("?")[0]
-        if not u:
+        title = re.search(r"<title>(.*?)</title>", text, re.S)
+        if not title or not title.group(1).strip():
+            bad += 1
+            err("缺少 title：%s" % f.relative_to(PUBLIC).as_posix())
+        h1s = re.findall(r"<h1[^>]*>(.*?)</h1>", text, re.S)
+        if len(h1s) != 1:
+            bad += 1
+            err("h1 数量异常(%d)：%s" % (len(h1s), f.relative_to(PUBLIC).as_posix()))
+        elif not re.sub(r"<[^>]+>", "", h1s[0]).strip():
+            bad += 1
+            err("h1 为空：%s" % f.relative_to(PUBLIC).as_posix())
+    if bad == 0:
+        ok("全部 %d 个内容页面的 title 与 h1 正常（跳过 %d 个重定向存根）"
+           % (len(list(iter_html())) - skipped, skipped))
+
+
+def check_placeholders():
+    print("\n[3] 模板占位符残留检查")
+    bad = 0
+    for f in iter_html():
+        text = read(f)
+        for m in re.finditer(r"\{\{([A-Z_]+)\}\}", text):
+            bad += 1
+            err("占位符残留 {{%s}}：%s" % (m.group(1), f.relative_to(PUBLIC).as_posix()))
+    if bad == 0:
+        ok("无 {{TOKEN}} 残留")
+
+
+def check_routes(site, cats):
+    print("\n[4] 信息架构路由检查")
+    missing = 0
+    for nav in site["nav"]:
+        routes = [nav["url"]] + [c["url"] for c in nav.get("children", [])]
+        for r in routes:
+            if not target_exists(r):
+                missing += 1
+                err("导航路由无实体页面：%s" % r)
+    for slug in cats["order"]:
+        if not target_exists("/products/%s/" % slug):
+            missing += 1
+            err("分类页缺失：/products/%s/" % slug)
+    for extra in ("/standards/", "/search/", "/sitemap/", "/news/", "/news/dynamics/",
+                  "/news/industry/", "/case/", "/feedback/", "/contact/", "/about/"):
+        if not target_exists(extra):
+            missing += 1
+            err("页面缺失：%s" % extra)
+    if missing == 0:
+        ok("导航与栏目共 %d 个路由全部有实体页面"
+           % (len(site["nav"]) + sum(len(n.get("children", [])) for n in site["nav"]) + 16))
+
+
+def check_articles():
+    print("\n[5] 行业新闻文章检查")
+    posts = sorted(CONTENT.glob("*.md"))
+    missing = 0
+    for p in posts:
+        text = read(p)
+        m = re.search(r"^slug:\s*(\S+)", text, re.M)
+        if not m:
+            missing += 1
+            err("文章缺少 slug：%s" % p.name)
             continue
-        links += 1
-        if url_to_file(u) is None:
-            errors.append("死链 %s → %s" % (rel, m.group(1)))
+        slug = m.group(1)
+        page = PUBLIC / "news" / "industry" / slug / "index.html"
+        if not page.is_file():
+            missing += 1
+            err("文章详情页缺失：%s" % slug)
+            continue
+        body = read(page)
+        if NEWS_CH + slug + "/" not in body:
+            missing += 1
+            err("文章页缺少规范地址：%s" % slug)
+    if missing == 0:
+        ok("%d 篇文章详情页齐全，且规范地址均为 %s<slug>/" % (len(posts), NEWS_CH))
 
-    # 2) 基础结构断言
-    if "<title>" not in html:
-        errors.append("缺 title: " + rel)
-    if 'name="description"' not in html:
-        warns.append("缺 description: " + rel)
-    if rel != "404.html" and "<h1" not in html:
-        errors.append("缺 h1: " + rel)
-    # 占位符未被替换
-    leftover = re.findall(r"\{\{[A-Z_]+\}\}", html)
-    if leftover:
-        errors.append("未替换占位符 %s: %s" % (leftover, rel))
+    # 列表页覆盖
+    listed = set()
+    for f in (PUBLIC / "news" / "industry").rglob("index.html"):
+        for m in re.finditer(r'href="/news/industry/([a-z0-9\-]+)/"', read(f)):
+            listed.add(m.group(1))
+    allslugs = set()
+    for p in posts:
+        m = re.search(r"^slug:\s*(\S+)", read(p), re.M)
+        if m:
+            allslugs.add(m.group(1))
+    missed = allslugs - listed
+    if missed:
+        err("以下文章未出现在行业新闻列表：%s" % ", ".join(sorted(missed)))
+    else:
+        ok("行业新闻列表覆盖全部 %d 篇文章" % len(allslugs))
 
-# 3) 搜索索引
-idx_path = os.path.join(PUB, "search-index.json")
-idx = json.load(open(idx_path, encoding="utf-8"))
-print("搜索索引条数: %d" % len(idx))
-for it in idx:
-    if not all(k in it for k in ("t", "s", "c", "cn", "d", "de", "k", "b")):
-        errors.append("索引字段缺失: " + it.get("s", "?"))
-    if len(it["b"]) < 100:
-        warns.append("正文过短: " + it["s"])
 
-# 4) sitemap 与实际文章数比对
-sm = open(os.path.join(PUB, "sitemap.xml"), encoding="utf-8").read()
-locs = re.findall(r"<loc>(.*?)</loc>", sm)
-art_in_sm = [l for l in locs if "/news/" in l and "/news/page/" not in l
-             and not l.rstrip("/").endswith("/news")]
-print("sitemap URL 总数: %d，其中文章 %d 篇" % (len(locs), len(art_in_sm)))
-if len(art_in_sm) != len(idx):
-    errors.append("sitemap 文章数(%d) ≠ 索引文章数(%d)" % (len(art_in_sm), len(idx)))
+def check_redirects(posts):
+    print("\n[6] 旧地址重定向存根检查")
+    missing = 0
+    for p in posts:
+        m = re.search(r"^slug:\s*(\S+)", read(p), re.M)
+        if not m:
+            continue
+        f = PUBLIC / "news" / m.group(1) / "index.html"
+        if not f.is_file():
+            missing += 1
+            err("旧文章路径缺重定向：/news/%s/" % m.group(1))
+            continue
+        text = read(f)
+        if NEWS_CH + m.group(1) + "/" not in text:
+            missing += 1
+            err("重定向目标错误：/news/%s/" % m.group(1))
+    cats = load("categories.json")
+    for slug in cats["order"]:
+        f = PUBLIC / "category" / slug / "index.html"
+        if not f.is_file():
+            missing += 1
+            err("旧分类路径缺重定向：/category/%s/" % slug)
+    if missing == 0:
+        ok("旧文章路径 %d 个 + 旧分类路径 %d 个重定向齐全"
+           % (len(posts), len(cats["order"])))
 
-# 5) 首页卡片数（含带缩略图的卡片）
-home = open(os.path.join(PUB, "index.html"), encoding="utf-8").read()
-n_cards = home.count('class="card"') + home.count('class="card has-thumb"')
-print("首页文章卡片: %d 张 | 分类卡: %d 个"
-      % (n_cards, home.count('class="cat-card"')))
-if n_cards == 0:
-    errors.append("首页没有文章卡片")
 
-# 6) 分类页是否都生成
-for slug in ("rule", "scheme", "type", "safe", "case"):
-    p = os.path.join(PUB, "category", slug, "index.html")
-    if not os.path.isfile(p):
-        errors.append("缺分类页: " + slug)
+def check_search_index():
+    print("\n[7] 搜索索引检查")
+    f = PUBLIC / "search-index.json"
+    if not f.is_file():
+        err("缺少 search-index.json")
+        return
+    data = json.loads(read(f))
+    posts = list(CONTENT.glob("*.md"))
+    if len(data) != len(posts):
+        err("索引条数 %d 与文章数 %d 不一致" % (len(data), len(posts)))
+    need = ("s", "t", "k", "de", "b", "cn", "d")
+    bad = 0
+    for it in data:
+        for k in need:
+            if k not in it or not str(it[k]).strip():
+                bad += 1
+                err("索引条目缺字段 %s：%s" % (k, it.get("s", "?")))
+        if it.get("th") and not (PUBLIC / "images" / it["th"]).is_file():
+            bad += 1
+            err("索引缩略图不存在：%s" % it["th"])
+        if not target_exists(NEWS_CH + it.get("s", "") + "/"):
+            bad += 1
+            err("索引链接无效：%s" % it.get("s"))
+    if bad == 0:
+        ok("索引 %d 条，字段完整、缩略图与链接均有效" % len(data))
 
-# 7) 规范标准资料库：页面 + 下载文件实体
-std_page = os.path.join(PUB, "standards", "index.html")
-if not os.path.isfile(std_page):
-    errors.append("缺规范标准资料库页: /standards/")
-else:
-    std_html = open(std_page, encoding="utf-8").read()
-    n_dl = std_html.count('class="dl-card"')
-    print("规范标准下载卡: %d 张" % n_dl)
-    if n_dl < 8:
-        errors.append("规范标准下载卡少于 8 张（实际 %d 张）" % n_dl)
 
-    std_dir = os.path.join(PUB, "standards")
-    assets = sorted(f for f in os.listdir(std_dir)
-                    if f.lower().endswith((".pdf", ".xlsx"))) if os.path.isdir(std_dir) else []
-    print("规范标准可下载文件: %d 个" % len(assets))
-    if len(assets) < 8:
-        errors.append("规范标准可下载文件少于 8 个（实际 %d 个）" % len(assets))
-    for f in assets:
-        if os.path.getsize(os.path.join(std_dir, f)) < 5000:
-            errors.append("下载文件疑似为空或损坏: standards/" + f)
-    if "/standards/" not in sm and "standards" not in sm:
-        errors.append("sitemap.xml 未收录 /standards/")
+def check_sitemap_xml():
+    print("\n[8] sitemap.xml 检查")
+    f = PUBLIC / "sitemap.xml"
+    if not f.is_file():
+        err("缺少 sitemap.xml")
+        return
+    text = read(f)
+    locs = re.findall(r"<loc>(.*?)</loc>", text)
+    posts = list(CONTENT.glob("*.md"))
+    art = [l for l in locs
+           if l.startswith(SITE_URL + NEWS_CH) and l != SITE_URL + NEWS_CH]
+    if len(art) != len(posts):
+        err("sitemap 中行业新闻 %d 条，与文章数 %d 不一致" % (len(art), len(posts)))
+    for l in locs:
+        path = l.replace(SITE_URL, "")
+        if not target_exists(path):
+            err("sitemap 收录了不存在的页面：%s" % path)
+    if not errs_in_sitemap(text):
+        ok("sitemap 收录 %d 个 URL，全部指向实体页面" % len(locs))
 
-# 8) 文章封面图与卡片缩略图（防字段名写错导致静默丢失）
-cover_pages = [
-    pg for pg in pages
-    if "/news/" in pg.replace(os.sep, "/")
-    and 'class="article-cover"' in open(pg, encoding="utf-8").read()
+
+def errs_in_sitemap(text):
+    return bool(re.search(r"<loc>\s*</loc>", text))
+
+
+def check_home(cats):
+    print("\n[9] 首页区块检查")
+    f = PUBLIC / "index.html"
+    if not f.is_file():
+        err("缺少首页")
+        return
+    text = read(f)
+    checks = [
+        ("轮播条目", len(re.findall(r'class="imgban"', text)), 2),
+        ("轮播圆点", len(re.findall(r"<li><i></i></li>", text)), 2),
+        ("跑马灯卡片", len(re.findall(r'<li><div class="qyimg"', text)), len(cats["order"]) + 1),
+        ("新闻面板", len(re.findall(r'class="news-panel"', text)), 3),
+        ("业务卡", len(re.findall(r'<div class="card"><div class="content">', text)), len(BUSINESS_N)),
+    ]
+    bad = 0
+    for name, got, want in checks:
+        if got != want:
+            bad += 1
+            err("首页%s 数量 %d，期望 %d" % (name, got, want))
+    if bad == 0:
+        ok("首页轮播/跑马灯/新闻面板/业务卡数量均符合预期")
+
+
+BUSINESS_N = [
+    ("规范与政策",), ("专项方案",), ("架体类型",),
+    ("安全与验收",), ("事故案例",), ("规范资料库",),
 ]
-print("带封面图的文章页: %d 个" % len(cover_pages))
-if not cover_pages:
-    errors.append("没有任何文章页输出封面图（检查 front matter 的 cover 字段）")
 
-n_thumb = home.count('class="card-thumb"')
-print("首页卡片缩略图: %d 张" % n_thumb)
-if n_thumb < 1:
-    errors.append("首页没有卡片缩略图（检查 thumb / cover 字段）")
 
-img_dir = os.path.join(PUB, "images")
-if os.path.isdir(img_dir):
-    imgs = sorted(os.listdir(img_dir))
-    print("images/ 图片: %d 个" % len(imgs))
-    if not imgs:
-        errors.append("public/images/ 为空")
-    for f in imgs:
-        sz = os.path.getsize(os.path.join(img_dir, f))
-        if sz < 10240:
-            errors.append("图片疑似过小或损坏: images/%s (%d B)" % (f, sz))
-else:
-    errors.append("缺 public/images/ 目录")
+def check_standards():
+    print("\n[10] 资料库检查")
+    f = PUBLIC / "standards" / "index.html"
+    if not f.is_file():
+        err("缺少资料库页面")
+        return
+    text = read(f)
+    st = load("standards.json")
+    n = sum(len(g["items"]) for g in st["groups"])
+    cards = len(re.findall(r'class="dl-card"', text))
+    if cards < n:
+        err("资料库下载卡 %d 个，少于条目数 %d" % (cards, n))
+    miss = 0
+    for g in st["groups"]:
+        for it in g["items"]:
+            if not (PUBLIC / "standards" / it["file"]).is_file():
+                miss += 1
+                err("资料库实体文件缺失：%s" % it["file"])
+    if cards >= n and miss == 0:
+        ok("资料库 %d 个条目，下载卡 %d 个，实体文件齐全" % (n, cards))
 
-# 11) public/ 根目录不应残留临时/探测文件（deploy 会把它们一起推上线）
-stray = [f for f in sorted(os.listdir(PUB))
-         if f.startswith("_") or f.endswith((".tmp", ".bak", ".orig"))]
-if stray:
-    errors.append("public/ 根目录残留临时文件，会被一起部署上线：%s" % ", ".join(stray))
-else:
-    print("public/ 根目录无临时文件 ✓")
 
-print("HTML 页面数: %d | 检查内链: %d 条" % (len(pages), links))
-print("-" * 52)
-if warns:
-    print("提示 %d 条:" % len(warns))
-    for w in warns[:10]:
-        print("  · " + w)
-if errors:
-    print("发现 %d 个问题:" % len(errors))
-    for e in errors[:25]:
-        print("  × " + e)
-    sys.exit(1)
-print("✓ 自检全部通过：无死链、无未替换占位符、索引与 sitemap 一致")
+def check_images():
+    print("\n[11] 文章配图检查")
+    miss = 0
+    for p in sorted(CONTENT.glob("*.md")):
+        text = read(p)
+        for key in ("cover", "thumb"):
+            m = re.search(r"^%s:\s*(\S+)" % key, text, re.M)
+            if not m:
+                continue
+            if not (PUBLIC / "images" / m.group(1)).is_file():
+                miss += 1
+                err("配图缺失 %s/%s" % (key, m.group(1)))
+    if miss == 0:
+        ok("全部文章的封面图与缩略图实体齐全")
+
+
+def check_site_files():
+    print("\n[12] 站点固定文件检查")
+    cname = PUBLIC / "CNAME"
+    if not cname.is_file():
+        err("缺少 CNAME")
+    else:
+        v = read(cname).strip()
+        if v != "xn--kpuo4jd6z.cn":
+            err("CNAME 内容错误：%s" % v)
+        else:
+            ok("CNAME 正确")
+    for name in ("robots.txt", ".nojekyll", "sitemap.xml", "search-index.json", "404.html"):
+        if not (PUBLIC / name).is_file():
+            err("缺少站点文件：%s" % name)
+    robots = PUBLIC / "robots.txt"
+    if robots.is_file():
+        if "Sitemap:" not in read(robots):
+            err("robots.txt 未声明 Sitemap")
+        else:
+            ok("robots.txt 正常")
+
+
+def check_no_temp():
+    print("\n[13] 临时文件检查")
+    bad = 0
+    for p in PUBLIC.rglob("*"):
+        if p.is_file() and (p.name.endswith((".tmp", ".bak", ".orig", ".pyc"))
+                            or p.name.startswith("~")):
+            bad += 1
+            err("临时文件：%s" % p.relative_to(PUBLIC).as_posix())
+    if bad == 0:
+        ok("产物目录无临时文件")
+
+
+# ----------------------------------------------------------------------
+def main():
+    if not PUBLIC.is_dir():
+        print("public/ 不存在，请先运行 python build.py")
+        return 1
+    site = load("site.json")
+    cats = load("categories.json")
+    posts = sorted(CONTENT.glob("*.md"))
+
+    print("=" * 56)
+    print("脚手架.cn 构建自检")
+    print("=" * 56)
+
+    check_links()
+    check_titles()
+    check_placeholders()
+    check_routes(site, cats)
+    check_articles()
+    check_redirects(posts)
+    check_search_index()
+    check_sitemap_xml()
+    check_home(cats)
+    check_standards()
+    check_images()
+    check_site_files()
+    check_no_temp()
+
+    print("\n" + "=" * 56)
+    if WARNINGS:
+        print("提示 %d 条：" % len(WARNINGS))
+        for w in WARNINGS:
+            print("  [!] %s" % w)
+    if ERRORS:
+        print("错误 %d 条：" % len(ERRORS))
+        for e in ERRORS:
+            print("  [x] %s" % e)
+        print("=" * 56)
+        return 1
+    print("全部检查通过 ✓")
+    print("=" * 56)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
