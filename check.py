@@ -158,7 +158,7 @@ def check_routes(site, cats):
     for slug in cats["order"]:
         if not target_exists("/products/%s/" % slug):
             missing += 1
-            err("分类页缺失：/products/%s/" % slug)
+            err("专题页缺失：/products/%s/" % slug)
     for extra in ("/standards/", "/search/", "/sitemap/", "/news/", "/news/dynamics/",
                   "/news/industry/", "/case/", "/feedback/", "/contact/", "/about/"):
         if not target_exists(extra):
@@ -169,8 +169,65 @@ def check_routes(site, cats):
            % (len(site["nav"]) + sum(len(n.get("children", [])) for n in site["nav"]) + 16))
 
 
+def check_no_category():
+    """校验：文章只在新闻中心成池，其余页面不得再承担分类容器的角色。"""
+    print("\n[4b] 不做分类结构检查")
+    bad = 0
+    # 1) 专题页与工程案例页不得再挂文章列表
+    for f in list((PUBLIC / "products").rglob("index.html")) + \
+            list((PUBLIC / "case").rglob("index.html")):
+        body = read(f)
+        hits = re.findall(r'href="/news/industry/([a-z0-9\-]+)/"', body)
+        if hits:
+            bad += 1
+            err("专题/案例页仍挂着文章列表（%d 条）：%s"
+                % (len(hits), f.relative_to(PUBLIC).as_posix()))
+    # 2) 全站不得残留「分类」字样的导航/筛选/标签
+    for f in iter_html():
+        body = read(f)
+        if is_redirect_stub(body):
+            continue
+        for pat, label in ((r'分类：\s*<a', "文章页分类标签"),
+                           (r'class="filter-label">分类<', "列表页分类筛选条"),
+                           (r'/products/(rule|scheme|type|safe|case)/"[^>]*>\s*分类', "分类入口")):
+            if re.search(pat, body):
+                bad += 1
+                err("仍存在%s：%s" % (label, f.relative_to(PUBLIC).as_posix()))
+    # 3) 72 篇文章详情页必须全部落在新闻中心下
+    posts = list(CONTENT.glob("*.md"))
+    for p in posts:
+        m = re.search(r"^slug:\s*(\S+)", read(p), re.M)
+        if not m:
+            continue
+        slug = m.group(1)
+        if not (PUBLIC / "news" / "industry" / slug / "index.html").is_file():
+            bad += 1
+            err("文章不在新闻中心：%s" % slug)
+    # 4) 新闻中心 hub 的全部文章一览必须列全
+    hub = PUBLIC / "news" / "index.html"
+    if not hub.is_file():
+        bad += 1
+        err("缺少 /news/")
+    else:
+        body = read(hub)
+        listed = set(re.findall(r'href="/news/industry/([a-z0-9\-]+)/"', body))
+        want = set()
+        for p in posts:
+            m = re.search(r"^slug:\s*(\S+)", read(p), re.M)
+            if m:
+                want.add(m.group(1))
+        miss = want - listed
+        if miss:
+            bad += 1
+            err("新闻中心一览缺少 %d 篇：%s" % (len(miss), ", ".join(sorted(miss)[:5])))
+        else:
+            ok("新闻中心一览列全 %d 篇文章" % len(want))
+    if bad == 0:
+        ok("专题页/案例页无文章列表、全站无分类标签、文章全部归属新闻中心")
+
+
 def check_articles():
-    print("\n[5] 行业新闻文章检查")
+    print("\n[5] 全部文章检查")
     posts = sorted(CONTENT.glob("*.md"))
     missing = 0
     for p in posts:
@@ -205,9 +262,9 @@ def check_articles():
             allslugs.add(m.group(1))
     missed = allslugs - listed
     if missed:
-        err("以下文章未出现在行业新闻列表：%s" % ", ".join(sorted(missed)))
+        err("以下文章未出现在全部文章列表：%s" % ", ".join(sorted(missed)))
     else:
-        ok("行业新闻列表覆盖全部 %d 篇文章" % len(allslugs))
+        ok("全部文章列表覆盖全部 %d 篇文章" % len(allslugs))
 
 
 def check_redirects(posts):
@@ -232,6 +289,19 @@ def check_redirects(posts):
         if not f.is_file():
             missing += 1
             err("旧分类路径缺重定向：/category/%s/" % slug)
+            continue
+        if "/products/%s/" % slug not in read(f):
+            missing += 1
+            err("旧分类路径重定向目标错误：/category/%s/" % slug)
+    # 旧分类分页路径 → 全部文章
+    for slug in cats["order"]:
+        for n in (2, 3, 4, 5, 6):
+            f = PUBLIC / "category" / slug / "page" / str(n) / "index.html"
+            if not f.is_file():
+                continue
+            if NEWS_CH not in read(f):
+                missing += 1
+                err("旧分类分页重定向目标错误：/category/%s/page/%d/" % (slug, n))
     if missing == 0:
         ok("旧文章路径 %d 个 + 旧分类路径 %d 个重定向齐全"
            % (len(posts), len(cats["order"])))
@@ -273,10 +343,16 @@ def check_sitemap_xml():
     text = read(f)
     locs = re.findall(r"<loc>(.*?)</loc>", text)
     posts = list(CONTENT.glob("*.md"))
+    # 文章详情页：/news/industry/<slug>/（分页路径 /news/industry/page/N/ 不计入）
     art = [l for l in locs
-           if l.startswith(SITE_URL + NEWS_CH) and l != SITE_URL + NEWS_CH]
+           if l.startswith(SITE_URL + NEWS_CH)
+           and l != SITE_URL + NEWS_CH
+           and "/page/" not in l]
     if len(art) != len(posts):
-        err("sitemap 中行业新闻 %d 条，与文章数 %d 不一致" % (len(art), len(posts)))
+        err("sitemap 中文章 %d 条，与文章数 %d 不一致" % (len(art), len(posts)))
+    pages = [l for l in locs if l.startswith(SITE_URL + NEWS_CH) and "/page/" in l]
+    if pages and len(pages) != 5:
+        err("sitemap 分页条目 %d 条，72 篇按 12 篇/页应为 5 条" % len(pages))
     for l in locs:
         path = l.replace(SITE_URL, "")
         if not target_exists(path):
@@ -440,6 +516,7 @@ def main():
     check_titles()
     check_placeholders()
     check_routes(site, cats)
+    check_no_category()
     check_articles()
     check_redirects(posts)
     check_search_index()

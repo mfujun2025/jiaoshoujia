@@ -40,7 +40,7 @@
       "url": "/news/",
       "children": [
         { "label": "公司动态", "url": "/news/dynamics/" },
-        { "label": "行业新闻", "url": "/news/industry/" }
+        { "label": "全部文章", "url": "/news/industry/" }
       ]
     },
     { "label": "客户反馈", "url": "/feedback/" },

@@ -556,6 +556,49 @@ def business_cards_html():
     return "".join(out)
 
 
+def archive_groups(posts):
+    """按发布月份把文章分组。
+
+    文章只按发布时间归档，不再按内容分类拆分——这是「不做分类」的结构基础。
+    """
+    groups = {}
+    for p in posts:
+        groups.setdefault(p["date"][:7], []).append(p)
+    return [(ym, groups[ym]) for ym in sorted(groups, reverse=True)]
+
+
+def archive_chips_html(posts):
+    """归档索引（按月跳转），取代原来的「分类」筛选条。
+
+    锚点定义在新闻中心 hub 的「全部文章一览」里，这里用绝对路径带过去。
+    """
+    chips = []
+    for ym, items in archive_groups(posts):
+        chips.append('<a class="chip" href="/news/#archive-%s">%s 年 %s 月（%d）</a>'
+                     % (ym, ym[:4], str(int(ym[5:7])), len(items)))
+    return "".join(chips)
+
+
+def news_archive_html(posts):
+    """新闻中心 hub 的「全部文章一览」：按月分组，72 篇文章在同一页看得全。"""
+    out = []
+    for ym, items in archive_groups(posts):
+        rows = "".join(
+            '<li><span class="arc-date">%s</span>'
+            '<a href="%s">%s</a></li>'
+            % (esc(p["date"]), NEWS_CH + p["slug"] + "/", esc(p["title"]))
+            for p in items
+        )
+        out.append(
+            '<details class="archive-group" id="archive-%s" open>'
+            '<summary><span class="arc-ym">%s 年 %s 月</span>'
+            '<span class="arc-count">%d 篇</span></summary>'
+            '<ul class="archive-list">%s</ul></details>'
+            % (ym, ym[:4], str(int(ym[5:7])), len(items), rows)
+        )
+    return "".join(out)
+
+
 def news_list_html(items):
     """复刻原站 .NewsList：左图 + 日期 + 标题 + 摘要。"""
     out = []
@@ -574,7 +617,7 @@ def news_list_html(items):
 
 
 def card_grid_html(items):
-    """卡片网格（工程案例 / 检索结果）。"""
+    """卡片网格（站内检索结果）。卡片角标只标「资讯」，不再暴露内容分类。"""
     out = []
     for it in items:
         out.append(
@@ -585,7 +628,7 @@ def card_grid_html(items):
             "<h3>%s</h3><p>%s</p>"
             '<div class="card-foot"><span>关键词：%s</span>'
             '<span class="card-more">阅读全文 →</span></div></a>'
-            % (it["url"], it["thumb"], esc(it["title"]), esc(it.get("catname", "")),
+            % (it["url"], it["thumb"], esc(it["title"]), esc(it.get("tag", "资讯")),
                esc(it["date"]), esc(it["title"]), esc(it["desc"]), esc(it.get("keywords", "")))
         )
     return "".join(out)
@@ -664,7 +707,7 @@ ABOUT_MENU = [
 
 NEWS_MENU = [
     ("公司动态", DYN_CH),
-    ("行业新闻", NEWS_CH),
+    ("全部文章", NEWS_CH),
 ]
 
 
@@ -883,24 +926,27 @@ CAT_NAMES = {
 
 
 def build_products(site, cats, posts, pages):
-    """产品展示：hub + 五个分类页。"""
+    """产品展示：hub + 五个专题介绍页。
+
+    专题页只做主题说明，不再承担文章分类容器的角色——全部文章统一收在
+    新闻中心，这里仅给出该主题的说明与通往文章库的入口。
+    """
     menu = products_menu(cats)
 
     # hub
     cards = []
     for slug in cats["order"]:
         c = cats["items"][slug]
-        cnt = len([p for p in posts if p["category"] == slug])
         cards.append(
             '<a class="card" href="/products/%s/">'
             '<span class="card-thumb"><img src="/skin/images/ly%d.jpg" alt="%s" loading="lazy"></span>'
             '<div class="card-top"><span class="card-tag">%s</span>'
-            '<span class="card-date">%d 篇</span></div>'
+            '<span class="card-date">专题介绍</span></div>'
             "<h3>%s</h3><p>%s</p>"
             '<div class="card-foot"><span>脚手架.cn</span>'
             '<span class="card-more">进入板块 →</span></div></a>'
             % (slug, cats["order"].index(slug) + 1, esc(c["name"]), esc(c["name"]),
-               cnt, esc(c["name"]), esc(c["desc"]))
+               esc(c["name"]), esc(c["desc"]))
         )
     content = (
         '<div class="Titleinfo"><h1 class="tit">产品展示</h1></div>'
@@ -921,7 +967,7 @@ def build_products(site, cats, posts, pages):
         "products/index.html",
         title="产品展示 - 脚手架.cn",
         description="脚手架施工方案的五个内容板块：规范与政策、专项方案、架体类型、安全与验收、事故案例。",
-        keywords="脚手架方案分类,规范与政策,专项方案,架体类型,安全与验收,事故案例",
+        keywords="脚手架方案专题,规范与政策,专项方案,架体类型,安全与验收,事故案例",
         canonical_path="/products/",
         nav_current="/products/",
         body_id="products",
@@ -929,112 +975,115 @@ def build_products(site, cats, posts, pages):
         site=site,
     )
 
-    # 五个分类页
+    # 五个专题介绍页（不列文章、不分页）
     for slug in cats["order"]:
         c = cats["items"][slug]
-        items = [post_item(p, cats) for p in posts if p["category"] == slug]
-        total = max(1, (len(items) + PAGE_SIZE - 1) // PAGE_SIZE)
-        for page_no in range(1, total + 1):
-            chunk = items[(page_no - 1) * PAGE_SIZE: page_no * PAGE_SIZE]
-            chips = []
-            for s2 in cats["order"]:
-                c2 = cats["items"][s2]
-                chips.append(
-                    '<a class="chip" href="/products/%s/"%s>%s</a>'
-                    % (s2, ' style="background:#0054a3;color:#fff;"' if s2 == slug else "", esc(c2["name"]))
-                )
-            list_body = render(
-                "list.html",
-                FILTER_CHIPS="".join(chips),
-                LIST_BODY=news_list_html(chunk),
-                PAGER=pager_html("/products/%s/" % slug, page_no, total),
-            )
-            content = (
-                '<div class="Titleinfo"><h1 class="tit">%s</h1>'
-                '<div class="date"><i>共 %d 篇</i><i>%s</i></div></div>'
-                '<div class="SinglePage"><p class="text">%s</p></div>%s'
-                % (esc(c["name"]), len(items), esc(c["name"]), esc(c["desc"]), list_body)
-            )
-            body = inner_page(
-                banner="/skin/images/ban-products.jpg",
-                page_title=c["name"],
-                page_title_en=c["name"].upper(),
-                crumbs=[("网站首页", "/"), ("产品展示", "/products/"), (c["name"], "")],
-                side_items=menu,
-                current="/products/%s/" % slug,
-                content=content,
-            )
-            rel = ("products/%s/index.html" % slug if page_no == 1
-                   else "products/%s/page/%d/index.html" % (slug, page_no))
-            cpath = ("/products/%s/" % slug if page_no == 1
-                     else "/products/%s/page/%d/" % (slug, page_no))
-            build_page(
-                rel,
-                title="%s - 产品展示 - 脚手架.cn" % c["name"],
-                description="%s：%s" % (c["name"], c["desc"]),
-                keywords=c.get("keywords", ""),
-                canonical_path=cpath,
-                nav_current="/products/",
-                body_id="products",
-                content=body,
-                site=site,
-            )
-
-
-def build_case(site, cats, posts, pages):
-    """工程案例：事故案例类文章以卡片网格呈现。"""
-    menu = [("案例总览", "/case/"), ("事故案例", "/products/case/")]
-    items = [post_item(p, cats) for p in posts if p["category"] == "case"]
-    total = max(1, (len(items) + PAGE_SIZE - 1) // PAGE_SIZE)
-    for page_no in range(1, total + 1):
-        chunk = items[(page_no - 1) * PAGE_SIZE: page_no * PAGE_SIZE]
+        topic_body = pages.get("topic-%s" % slug, {}).get("html", "")
+        if not topic_body:
+            topic_body = "<p>%s</p>" % esc(c["desc"])
+        cnt = len([q for q in posts if q["category"] == slug])
+        related_html = (
+            '<div class="std-h2">相关阅读</div>'
+            '<div class="archive-note">本站不做分类，%d 篇相关文章统一收录在<b>新闻中心</b>，'
+            '按发布时间倒序排列。<a href="%s">前往全部文章 →</a></div>'
+            % (cnt, NEWS_CH)
+        )
         content = (
-            '<div class="Titleinfo"><h1 class="tit">工程案例</h1>'
-            '<div class="date"><i>共 %d 篇</i></div></div>'
-            '<div class="SinglePage">%s</div>'
-            '<div class="card-grid">%s</div>%s'
-            % (len(items), pages.get("case-index", {}).get("html", ""),
-               card_grid_html(chunk),
-               pager_html("/case/", page_no, total))
+            '<div class="Titleinfo"><h1 class="tit">%s</h1>'
+            '<div class="date"><i>主题介绍</i></div></div>'
+            '<div class="SinglePage">%s</div>%s'
+            % (esc(c["name"]), topic_body, related_html)
         )
         body = inner_page(
-            banner="/skin/images/ban-case.jpg",
-            page_title="工程案例",
-            page_title_en="CASES",
-            crumbs=[("网站首页", "/"), ("工程案例", "/case/")],
+            banner="/skin/images/ban-products.jpg",
+            page_title=c["name"],
+            page_title_en=c["name"].upper(),
+            crumbs=[("网站首页", "/"), ("产品展示", "/products/"), (c["name"], "")],
             side_items=menu,
-            current="/case/",
+            current="/products/%s/" % slug,
             content=content,
         )
-        rel = ("case/index.html" if page_no == 1 else "case/page/%d/index.html" % page_no)
-        cpath = ("/case/" if page_no == 1 else "/case/page/%d/" % page_no)
         build_page(
-            rel,
-            title="工程案例 - 脚手架.cn",
-            description="脚手架事故与处置的公开案例复盘，含架体类型、作业环节与管理动作。",
-            keywords="脚手架事故案例,坍塌事故复盘,架体事故教训",
-            canonical_path=cpath,
-            nav_current="/case/",
-            body_id="case",
+            "products/%s/index.html" % slug,
+            title="%s - 产品展示 - 脚手架.cn" % c["name"],
+            description="%s：%s" % (c["name"], c["desc"]),
+            keywords=c.get("keywords", ""),
+            canonical_path="/products/%s/" % slug,
+            nav_current="/products/",
+            body_id="products",
             content=body,
             site=site,
         )
 
 
+def build_case(site, cats, posts, pages):
+    """工程案例：专题介绍页。
+
+    事故复盘类文章同样统一收在新闻中心，这里只说明本板块的收录口径，
+    不再把文章按主题拆到独立列表里。
+    """
+    menu = [("案例总览", "/case/"), ("事故案例专题", "/products/case/")]
+    cnt = len([q for q in posts if q["category"] == "case"])
+    content = (
+        '<div class="Titleinfo"><h1 class="tit">工程案例</h1>'
+        '<div class="date"><i>专题介绍</i></div></div>'
+        '<div class="SinglePage">%s</div>'
+        '<div class="std-h2">相关阅读</div>'
+        '<div class="archive-note">本站不做分类，%d 篇事故复盘文章统一收录在<b>新闻中心</b>，'
+        '按发布时间倒序排列。<a href="%s">前往全部文章 →</a></div>'
+        % (pages.get("case-index", {}).get("html", ""), cnt, NEWS_CH)
+    )
+    body = inner_page(
+        banner="/skin/images/ban-case.jpg",
+        page_title="工程案例",
+        page_title_en="CASES",
+        crumbs=[("网站首页", "/"), ("工程案例", "/case/")],
+        side_items=menu,
+        current="/case/",
+        content=content,
+    )
+    build_page(
+        "case/index.html",
+        title="工程案例 - 脚手架.cn",
+        description="脚手架事故与处置的公开案例复盘，含架体类型、作业环节与管理动作。",
+        keywords="脚手架事故案例,坍塌事故复盘,架体事故教训",
+        canonical_path="/case/",
+        nav_current="/case/",
+        body_id="case",
+        content=body,
+        site=site,
+    )
+
+
 def build_news(site, cats, posts, pages):
-    """新闻中心：hub + 公司动态 + 行业新闻（承载全部文章）。"""
+    """新闻中心：hub + 公司动态 + 全部文章（承载全站唯一的一篇文章库）。
+
+    全站文章只在这一处成池，不按内容分类拆分；列表页另按发布时间分页，
+    hub 页再给一份按月归档的完整一览。
+    """
     # hub
     dyn = dynamics_items(posts)
     panels = (
-        '<div class="std-h2">行业新闻</div>'
+        '<div class="std-h2">最新文章</div>'
         '<div class="inewslist">' + news_panel_html([post_item(p, cats) for p in posts[:3]]) + "</div>"
         '<div class="std-h2">公司动态</div>'
         '<div class="inewslist">' + news_panel_html(dyn[:3]) + "</div>"
     )
+    archive = (
+        '<div class="std-h2">全部文章一览</div>'
+        '<div class="archive-note">全站共 %d 篇文章，统一收录于新闻中心，'
+        '按发布时间倒序排列，不做内容分类。下面按发布月份归档，可展开或收起。</div>'
+        '<div class="archive">%s</div>'
+        '<div class="archive-note">分页浏览：<a href="%s">第 1 页</a> · '
+        '<a href="%s">下一页 →</a></div>'
+        % (len(posts), news_archive_html(posts), NEWS_CH,
+           "/news/industry/page/2/" if len(posts) > PAGE_SIZE else NEWS_CH)
+    )
     content = (
-        '<div class="Titleinfo"><h1 class="tit">新闻中心</h1></div>'
-        '<div class="SinglePage">%s</div>%s'
-        % (pages.get("news-index", {}).get("html", ""), panels)
+        '<div class="Titleinfo"><h1 class="tit">新闻中心</h1>'
+        '<div class="date"><i>全站唯一文章库 · 共 %d 篇</i></div></div>'
+        '<div class="SinglePage">%s</div>%s%s'
+        % (len(posts), pages.get("news-index", {}).get("html", ""), panels, archive)
     )
     body = inner_page(
         banner="/skin/images/ban-news.jpg",
@@ -1048,8 +1097,8 @@ def build_news(site, cats, posts, pages):
     build_page(
         "news/index.html",
         title="新闻中心 - 脚手架.cn",
-        description="脚手架.cn 的新闻中心，分公司动态与行业新闻两个栏目，行业新闻收录全部脚手架施工方案专题文章。",
-        keywords="脚手架新闻,脚手架施工方案资讯,行业新闻,公司动态",
+        description="脚手架.cn 的新闻中心，统一收录全部 %d 篇脚手架施工方案文章，按发布时间倒序排列，不做内容分类。" % len(posts),
+        keywords="脚手架新闻,脚手架施工方案资讯,全部文章,脚手架资讯中心",
         canonical_path="/news/",
         nav_current="/news/",
         body_id="news",
@@ -1088,32 +1137,28 @@ def build_news(site, cats, posts, pages):
         site=site,
     )
 
-    # 行业新闻 —— 承载全部原有文章
+    # 全部文章 —— 全站唯一文章库，路径沿用 /news/industry/ 以保住既有收录
     items = [post_item(p, cats) for p in posts]
     total = max(1, (len(items) + PAGE_SIZE - 1) // PAGE_SIZE)
-    chips = ['<a class="chip" href="/products/rule/">规范与政策</a>',
-             '<a class="chip" href="/products/scheme/">专项方案</a>',
-             '<a class="chip" href="/products/type/">架体类型</a>',
-             '<a class="chip" href="/products/safe/">安全与验收</a>',
-             '<a class="chip" href="/products/case/">事故案例</a>']
+    chips = archive_chips_html(posts)
     for page_no in range(1, total + 1):
         chunk = items[(page_no - 1) * PAGE_SIZE: page_no * PAGE_SIZE]
         list_body = render(
             "list.html",
-            FILTER_CHIPS="".join(chips),
+            FILTER_CHIPS=chips,
             LIST_BODY=news_list_html(chunk),
             PAGER=pager_html(NEWS_CH, page_no, total),
         )
         content = (
-            '<div class="Titleinfo"><h1 class="tit">行业新闻</h1>'
-            '<div class="date"><i>共 %d 篇</i><i>按发布时间倒序</i></div></div>'
+            '<div class="Titleinfo"><h1 class="tit">全部文章</h1>'
+            '<div class="date"><i>共 %d 篇</i><i>按发布时间倒序</i><i>不做内容分类</i></div></div>'
             "%s" % (len(items), list_body)
         )
         body = inner_page(
             banner="/skin/images/ban-industry.jpg",
-            page_title="行业新闻",
-            page_title_en="INDUSTRY NEWS",
-            crumbs=[("网站首页", "/"), ("新闻中心", "/news/"), ("行业新闻", "")],
+            page_title="全部文章",
+            page_title_en="ALL ARTICLES",
+            crumbs=[("网站首页", "/"), ("新闻中心", "/news/"), ("全部文章", "")],
             side_items=NEWS_MENU,
             current=NEWS_CH,
             content=content,
@@ -1123,10 +1168,10 @@ def build_news(site, cats, posts, pages):
         cpath = (NEWS_CH if page_no == 1 else "/news/industry/page/%d/" % page_no)
         build_page(
             rel,
-            title="行业新闻 - 脚手架施工方案资讯 - 脚手架.cn" if page_no == 1
-            else "行业新闻 第 %d 页 - 脚手架.cn" % page_no,
-            description="脚手架施工方案专题文章全部收录，按发布时间倒序排列，覆盖规范政策、专项方案、架体类型、安全验收与事故案例。",
-            keywords="脚手架资讯,脚手架施工方案文章,脚手架规范解读",
+            title="全部文章 - 脚手架施工方案资讯 - 脚手架.cn" if page_no == 1
+            else "全部文章 第 %d 页 - 脚手架.cn" % page_no,
+            description="脚手架施工方案文章全部收录，共 %d 篇，按发布时间倒序排列，统一置于新闻中心，不做内容分类。" % len(items),
+            keywords="脚手架资讯,脚手架施工方案文章,脚手架规范解读,脚手架全部文章",
             canonical_path=cpath,
             nav_current="/news/",
             body_id="news",
@@ -1184,9 +1229,9 @@ def build_articles(site, cats, posts, pages):
         )
         body = inner_page(
             banner="/skin/images/ban-industry.jpg",
-            page_title="行业新闻",
-            page_title_en="INDUSTRY NEWS",
-            crumbs=[("网站首页", "/"), ("新闻中心", "/news/"), ("行业新闻", NEWS_CH)],
+            page_title="全部文章",
+            page_title_en="ALL ARTICLES",
+            crumbs=[("网站首页", "/"), ("新闻中心", "/news/"), ("全部文章", "")],
             side_items=NEWS_MENU,
             current=NEWS_CH,
             content=detail,
@@ -1203,7 +1248,7 @@ def build_articles(site, cats, posts, pages):
             "mainEntityOfPage": {"@type": "WebPage", "@id": url(NEWS_CH + p["slug"] + "/")},
             "image": url("/images/" + p["cover"]) if p["cover"] else None,
             "keywords": p["keywords"],
-            "articleSection": catname,
+            "articleSection": "全部文章",
         }, ensure_ascii=False, indent=2)
         build_page(
             "news/industry/%s/index.html" % p["slug"],
@@ -1496,17 +1541,26 @@ def build_redirects(site, cats, posts):
         target = NEWS_CH + p["slug"] + "/"
         write("news/%s/index.html" % p["slug"], stub(target, "本文"))
 
-    # /category/<slug>/ → /products/<slug>/
+    # /category/<slug>/ → /products/<slug>/（专题介绍页，链接指向新闻中心文章库）
     for slug in cats["order"]:
         target = "/products/%s/" % slug
         write("category/%s/index.html" % slug, stub(target, "本栏目"))
 
-    # /category/<slug>/page/2/ → /products/<slug>/page/2/
+    # /category/<slug>/page/N/ → /news/industry/
+    # 分类页已取消分页列表，文章统一在新闻中心，旧分页路径指向文章库首页
     for slug in cats["order"]:
-        for n in (2, 3, 4):
-            if (CONTENT_DIR.parent / "public" / "products" / slug / "page" / str(n)).is_dir():
-                target = "/products/%s/page/%d/" % (slug, n)
-                write("category/%s/page/%d/index.html" % (slug, n), stub(target, "本栏目第 %d 页" % n))
+        for n in (2, 3, 4, 5, 6):
+            target = NEWS_CH
+            write("category/%s/page/%d/index.html" % (slug, n),
+                  stub(target, "本栏目第 %d 页" % n))
+
+    # 上一版站点曾发布过的分页地址（板块分页 / 案例分页）→ 全部文章
+    for slug in cats["order"]:
+        for n in (2, 3):
+            write("products/%s/page/%d/index.html" % (slug, n),
+                  stub(NEWS_CH, "本板块第 %d 页" % n))
+    for n in (2, 3):
+        write("case/page/%d/index.html" % n, stub(NEWS_CH, "案例列表第 %d 页" % n))
 
 
 def build_search_index(cats, posts):
@@ -1556,7 +1610,7 @@ def build_robots(site):
 def build_404(site, cats):
     items = [
         ("返回首页", "/"),
-        ("行业新闻", NEWS_CH),
+        ("全部文章", NEWS_CH),
         ("规范资料库", "/standards/"),
         ("站点地图", "/sitemap/"),
     ]
@@ -1566,7 +1620,7 @@ def build_404(site, cats):
     content = (
         '<div class="Titleinfo"><h1 class="tit">404 页面不存在</h1></div>'
         '<div class="SinglePage"><p>你访问的页面已经迁移或不存在。'
-        "全站文章现归入「新闻中心 → 行业新闻」，旧链接会自动跳转。</p>"
+        "全站文章现统一归入「新闻中心 → 全部文章」，旧链接会自动跳转。</p>"
         '</div><div class="card-grid">%s</div>' % links
     )
     body = inner_page(
@@ -1651,11 +1705,11 @@ def main():
         {"title": "关于我们", "items": ABOUT_MENU},
         {"title": "产品展示", "items": products_menu(cats)},
         {"title": "新闻中心", "items": [("新闻中心", "/news/"), ("公司动态", DYN_CH),
-                                       ("行业新闻", NEWS_CH)]},
+                                       ("全部文章", NEWS_CH)]},
         {"title": "工具与说明", "items": [("规范资料库", "/standards/"), ("站内搜索", "/search/"),
                                            ("站点地图", "/sitemap/"), ("客户反馈", "/feedback/"),
                                            ("联系我们", "/contact/")]},
-        {"title": "行业新闻文章（%d 篇）" % len(art_links), "items": art_links},
+        {"title": "全部文章（%d 篇）" % len(art_links), "items": art_links},
     ]
     build_sitemap_page(SITE, cats, posts, pages, all_pages)
 
@@ -1679,7 +1733,9 @@ def main():
         ("/sitemap/", today, "0.3", "monthly"),
     ]
     for slug in cats["order"]:
-        paths.append(("/products/%s/" % slug, today, "0.7", "weekly"))
+        paths.append(("/products/%s/" % slug, today, "0.6", "weekly"))
+    for n in range(2, max(1, (len(posts) + PAGE_SIZE - 1) // PAGE_SIZE) + 1):
+        paths.append(("/news/industry/page/%d/" % n, today, "0.5", "weekly"))
     for p in posts:
         paths.append((NEWS_CH + p["slug"] + "/", p["date"], "0.6", "monthly"))
     build_sitemap_xml(cats, posts, paths)
