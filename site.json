@@ -17,21 +17,20 @@
       "label": "关于我们",
       "url": "/about/",
       "children": [
-        { "label": "本站简介", "url": "/about/profile/" },
-        { "label": "收录与荣誉", "url": "/about/honor/" },
-        { "label": "更新记录", "url": "/about/vod/" },
-        { "label": "站点全景", "url": "/about/factory/" }
+        { "label": "企业简介", "url": "/about/profile/" },
+        { "label": "企业荣誉", "url": "/about/honor/" },
+        { "label": "企业视频", "url": "/about/vod/" },
+        { "label": "厂区一览", "url": "/about/factory/" }
       ]
     },
     {
       "label": "产品展示",
       "url": "/products/",
       "children": [
-        { "label": "规范与政策", "url": "/products/rule/" },
-        { "label": "专项方案", "url": "/products/scheme/" },
-        { "label": "架体类型", "url": "/products/type/" },
-        { "label": "安全与验收", "url": "/products/safe/" },
-        { "label": "事故案例", "url": "/products/case/" }
+        { "label": "盘扣48系列", "url": "/products/pankou/" },
+        { "label": "盘扣60系列", "url": "/products/pankou60/" },
+        { "label": "配套产品", "url": "/products/peitao/" },
+        { "label": "盘扣附件", "url": "/products/peijian/" }
       ]
     },
     { "label": "工程案例", "url": "/case/" },
@@ -40,10 +39,16 @@
       "url": "/news/",
       "children": [
         { "label": "公司动态", "url": "/news/dynamics/" },
-        { "label": "全部文章", "url": "/news/industry/" }
+        { "label": "行业新闻", "url": "/news/industry/" }
       ]
     },
     { "label": "客户反馈", "url": "/feedback/" },
     { "label": "联系我们", "url": "/contact/" }
+  ],
+  "footer_extra": [
+    { "label": "技术专题", "url": "/topics/" },
+    { "label": "规范资料库", "url": "/standards/" },
+    { "label": "站内搜索", "url": "/search/" },
+    { "label": "站点地图", "url": "/sitemap/" }
   ]
 }

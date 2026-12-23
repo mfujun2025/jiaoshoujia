@@ -46,8 +46,9 @@ SRC_BRANCH = "main"
 SRC_INCLUDE = ["build.py", "check.py", "deploy.py", "site.json", "categories.json",
                "standards.json", "README.md", "部署说明.md", "复刻说明.md",
                "gen_assets.py", "gen_icons.py", "gen_extra_assets.py",
-               "content", "templates", "static"]
-SRC_EXCLUDE_DIRS = {"public", "shots", "__pycache__", ".git", ".workbuddy"}
+               "fetch_original.py", "process_original.py",
+               "content", "templates", "static", "original_data"]
+SRC_EXCLUDE_DIRS = {"public", "shots", "__pycache__", ".git", ".workbuddy", "_cache"}
 
 
 # --------------------------------------------------------------------------

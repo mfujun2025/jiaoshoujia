@@ -35,7 +35,9 @@ sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
 CONTENT = ROOT / "content"
+WORK = ROOT
 SITE_URL = "https://xn--kpuo4jd6z.cn"
+PAGE_SIZE = 12
 NEWS_CH = "/news/industry/"
 
 ERRORS = []
@@ -156,9 +158,12 @@ def check_routes(site, cats):
                 missing += 1
                 err("导航路由无实体页面：%s" % r)
     for slug in cats["order"]:
-        if not target_exists("/products/%s/" % slug):
+        if not target_exists("/topics/%s/" % slug):
             missing += 1
-            err("专题页缺失：/products/%s/" % slug)
+            err("专题页缺失：/topics/%s/" % slug)
+    if not target_exists("/topics/"):
+        missing += 1
+        err("页面缺失：/topics/")
     for extra in ("/standards/", "/search/", "/sitemap/", "/news/", "/news/dynamics/",
                   "/news/industry/", "/case/", "/feedback/", "/contact/", "/about/"):
         if not target_exists(extra):
@@ -174,7 +179,7 @@ def check_no_category():
     print("\n[4b] 不做分类结构检查")
     bad = 0
     # 1) 专题页与工程案例页不得再挂文章列表
-    for f in list((PUBLIC / "products").rglob("index.html")) + \
+    for f in list((PUBLIC / "topics").rglob("index.html")) + \
             list((PUBLIC / "case").rglob("index.html")):
         body = read(f)
         hits = re.findall(r'href="/news/industry/([a-z0-9\-]+)/"', body)
@@ -290,7 +295,7 @@ def check_redirects(posts):
             missing += 1
             err("旧分类路径缺重定向：/category/%s/" % slug)
             continue
-        if "/products/%s/" % slug not in read(f):
+        if "/topics/%s/" % slug not in read(f):
             missing += 1
             err("旧分类路径重定向目标错误：/category/%s/" % slug)
     # 旧分类分页路径 → 全部文章
@@ -343,16 +348,25 @@ def check_sitemap_xml():
     text = read(f)
     locs = re.findall(r"<loc>(.*?)</loc>", text)
     posts = list(CONTENT.glob("*.md"))
+    n_orig = len([p for p in (PUBLIC / "news").rglob("*.html")
+                  if p.name != "index.html"])
+    n_articles = len(posts) + n_orig
     # 文章详情页：/news/industry/<slug>/（分页路径 /news/industry/page/N/ 不计入）
     art = [l for l in locs
            if l.startswith(SITE_URL + NEWS_CH)
            and l != SITE_URL + NEWS_CH
-           and "/page/" not in l]
+           and "/page/" not in l
+           and not l.endswith(".html")]
     if len(art) != len(posts):
-        err("sitemap 中文章 %d 条，与文章数 %d 不一致" % (len(art), len(posts)))
+        err("sitemap 中本站文章 %d 条，与文章数 %d 不一致" % (len(art), len(posts)))
+    orig_art = [l for l in locs if l.endswith(".html") and "/news/" in l]
+    if len(orig_art) != n_orig:
+        err("sitemap 中原站资讯 %d 条，与实际 %d 条不一致" % (len(orig_art), n_orig))
     pages = [l for l in locs if l.startswith(SITE_URL + NEWS_CH) and "/page/" in l]
-    if pages and len(pages) != 5:
-        err("sitemap 分页条目 %d 条，72 篇按 12 篇/页应为 5 条" % len(pages))
+    want_pages = n_articles // PAGE_SIZE + (1 if n_articles % PAGE_SIZE else 0)
+    if pages and len(pages) != want_pages - 1:
+        err("sitemap 分页条目 %d 条，%d 篇按 12 篇/页应有 %d 条"
+            % (len(pages), n_articles, want_pages - 1))
     for l in locs:
         path = l.replace(SITE_URL, "")
         if not target_exists(path):
@@ -375,9 +389,9 @@ def check_home(cats):
     checks = [
         ("轮播条目", len(re.findall(r'class="imgban"', text)), 2),
         ("轮播圆点", len(re.findall(r"<li><i></i></li>", text)), 2),
-        ("跑马灯卡片", len(re.findall(r'<li><div class="qyimg"', text)), len(cats["order"]) + 1),
+        ("跑马灯卡片", len(re.findall(r'<li><div class="qyimg"', text)), 6),
         ("新闻面板", len(re.findall(r'class="news-panel"', text)), 3),
-        ("业务卡", len(re.findall(r'<div class="card"><div class="content">', text)), len(BUSINESS_N)),
+        ("业务卡", len(re.findall(r'<div class="card"><div class="content">', text)), 3),
     ]
     bad = 0
     for name, got, want in checks:
@@ -500,6 +514,73 @@ def check_tables():
 
 
 # ----------------------------------------------------------------------
+def check_original():
+    """校验：原站抓取内容已完整落到站点里。"""
+    print("\n[15] 原站内容归位检查")
+    bad = 0
+    src = WORK / "original_data"
+    news = []
+    if (src / "news.json").is_file():
+        news = json.loads((src / "news.json").read_text(encoding="utf-8"))
+    pages = {}
+    if (src / "pages.json").is_file():
+        pages = json.loads((src / "pages.json").read_text(encoding="utf-8"))
+
+    # 1) 原站资讯文章详情页
+    for a in news:
+        rel = a["url"].strip("/")
+        out = PUBLIC / rel
+        if not out.is_file():
+            bad += 1
+            err("原站文章详情页缺失：/%s" % rel)
+    if news:
+        ok("原站资讯文章 %d 篇详情页全部生成" % len(news))
+
+    # 2) 原站文章标题必须出现在新闻中心列表页
+    hub = PUBLIC / "news" / "index.html"
+    if hub.is_file():
+        body = read(hub)
+        miss = [a["title"] for a in news
+                if a["title"][:12] not in body]
+        if miss:
+            bad += 1
+            err("新闻中心未收录原站文章 %d 篇：%s" % (len(miss), miss[0][:24]))
+        else:
+            ok("原站 %d 篇文章标题全部出现在新闻中心" % len(news))
+
+    # 3) 原站栏目正文
+    checks = [("about_profile", "/about/profile/"), ("contact", "/contact/"),
+              ("products_pankou", "/products/pankou/"),
+              ("products_pankou60", "/products/pankou60/"),
+              ("products_peitao", "/products/peitao/"),
+              ("products_peijian", "/products/peijian/")]
+    for key, path in checks:
+        body = (PUBLIC / path.strip("/") / "index.html")
+        if not body.is_file():
+            bad += 1
+            err("原站栏目页缺失：%s" % path)
+    if bad == 0:
+        ok("原站栏目正文（企业简介 / 联系方式 / 四条产品线）均已生成")
+
+    # 4) 原站图片实体
+    img_dir = PUBLIC / "original"
+    n_img = len(list(img_dir.glob("*"))) if img_dir.is_dir() else 0
+    if n_img < 10:
+        bad += 1
+        err("原站图片落地数量异常：%d" % n_img)
+    else:
+        ok("原站图片 %d 张已落地到 /original/" % n_img)
+
+    # 5) 案例详情页
+    n_case = len(list((PUBLIC / "case").glob("*.html")))
+    if n_case < 3:
+        bad += 1
+        err("原站工程案例详情页不足：%d" % n_case)
+    else:
+        ok("原站工程案例详情页 %d 个" % n_case)
+
+
+# ----------------------------------------------------------------------
 def main():
     if not PUBLIC.is_dir():
         print("public/ 不存在，请先运行 python build.py")
@@ -527,6 +608,7 @@ def main():
     check_site_files()
     check_no_temp()
     check_tables()
+    check_original()
 
     print("\n" + "=" * 56)
     if WARNINGS:

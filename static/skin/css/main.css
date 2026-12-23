@@ -232,7 +232,7 @@ figure, figcaption { margin: 0; padding: 0; }
 
 /* ============================ 新闻中心 ============================ */
 .inews {
-  background: url(/skin/images/news-bg.jpg) no-repeat; background-size: cover;
+  background: url(/original/news-bg.jpg) no-repeat; background-size: cover;
   background-position: center; background-attachment: fixed; padding: 45px 0 20px; min-height: 630px;
 }
 .inews .bi-title {
@@ -351,7 +351,7 @@ figure, figcaption { margin: 0; padding: 0; }
   background-color: #fff;
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, .96) 0%, rgba(255, 255, 255, .88) 40%, rgba(255, 255, 255, .45) 100%),
-    url(/skin/images/about-bg.jpg);
+    url(/original/about-bg.jpg);
   background-repeat: no-repeat, no-repeat;
   background-size: cover, cover;
   background-position: center, center;
