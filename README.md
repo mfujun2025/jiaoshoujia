@@ -45,6 +45,7 @@ jiaoshoujia/
 ├── build.py            构建脚本：content/ + *.json + original_data/ → public/
 ├── check.py            产物自检：内链、占位符、路由、索引一致性、原站内容归位
 ├── deploy.py           发布脚本：走 GitHub REST API 增量推送（本地算 blob SHA 比对，只传变更文件）
+├── shot-online.mjs     线上批量截图 + 控制台错误统计（node shot-online.mjs <基址> <输出目录>）
 ├── fetch_original.py   抓取原站线上内容（列表 / 详情 / 图集 / 配图，带缓存）
 ├── process_original.py 原站内容后处理（图片本地化、外链站内化、结构化字段）
 ├── gen_assets.py       生成站标、轮播图、底图、内页横幅

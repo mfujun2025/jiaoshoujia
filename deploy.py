@@ -44,7 +44,8 @@ DEFAULT_REPO = "mfujun2025/jiaoshoujia"
 SITE_BRANCH = "gh-pages"
 SRC_BRANCH = "main"
 
-SRC_INCLUDE = ["build.py", "check.py", "deploy.py", "site.json", "categories.json",
+SRC_INCLUDE = ["build.py", "check.py", "deploy.py", "shot-online.mjs",
+               "site.json", "categories.json",
                "standards.json", "README.md", "部署说明.md", "复刻说明.md",
                "gen_assets.py", "gen_icons.py", "gen_extra_assets.py",
                "fetch_original.py", "process_original.py",
