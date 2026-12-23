@@ -143,46 +143,20 @@ figure, figcaption { margin: 0; padding: 0; }
 }
 .slideBox .prev:hover, .slideBox .next:hover { background-color: rgba(0, 84, 163, .75); }
 
-/* 轮播文案层（原站为烤进 PNG 的蓝色标题图，此处用 HTML 复现同样的观感） */
-.banimg { position: absolute; left: 50%; top: 50%; z-index: 999; transform: translate(-50%, -50%); text-align: center; }
-.banimg .ban-kicker {
-  display: inline-block; font-size: 16px; letter-spacing: 4px; color: #0054a3;
-  background: rgba(255, 255, 255, .78); border: 1px solid rgba(0, 84, 163, .35);
-  border-radius: 30px; padding: 4px 18px; margin-bottom: 18px;
-}
-.banimg .ban-title {
-  font-size: 48px; color: #0054a3; font-weight: bold; letter-spacing: 3px;
-  text-shadow: 0 2px 16px rgba(255, 255, 255, .95), 0 1px 4px rgba(255, 255, 255, .85);
-}
-.banimg .ban-sub {
-  font-size: 18px; color: #2c3e50; letter-spacing: 1px;
-  display: table; margin: 14px auto 0; padding: 6px 20px; border-radius: 30px;
-  background: rgba(255, 255, 255, .8);
-}
-.banimg .ban-btn {
-  display: inline-block; margin-top: 26px; padding: 12px 40px; background: #0054a3; color: #fff;
-  font-size: 16px; border-radius: 4px; transition: all .3s;
-  box-shadow: 0 4px 16px rgba(0, 84, 163, .35);
-}
-.banimg .ban-btn:hover { background: #0069d0; }
-.banimg.on .ban-kicker, .banimg.on .ban-title, .banimg.on .ban-sub, .banimg.on .ban-btn { animation: banin .8s ease-in-out both; }
-.banimg.on .ban-sub { animation-delay: .1s; }
-.banimg.on .ban-btn { animation-delay: .2s; }
-@keyframes banin { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+/* 轮播标题图：原站 ban1-tit.png 原图居中，不再用 HTML 文案层替代 */
+.banimg { position: absolute; left: 50%; top: 50%; z-index: 999; transform: translate(-50%, -50%); }
+.banimg img.imgone { display: block; animation: myimg 1s ease-in-out; }
+@keyframes myimg { from { opacity: 0; } to { opacity: 1; } }
 
 @media (max-width: 1024px) {
   .slideBox { height: 400px; top: 60px; }
   .slideBox .bd img.imgban { height: 400px; }
-  .banimg .ban-title { font-size: 30px; }
-  .banimg .ban-sub { font-size: 15px; }
-  .banimg .ban-btn { padding: 9px 28px; font-size: 14px; }
+  .banimg img.imgone { width: 600px; height: auto; }
 }
 @media (max-width: 640px) {
   .slideBox { height: 340px; top: 0; }
   .slideBox .bd img.imgban { height: 340px; }
-  .banimg .ban-title { font-size: 22px; letter-spacing: 1px; }
-  .banimg .ban-sub { font-size: 13px; }
-  .banimg .ban-kicker { display: none; }
+  .banimg img.imgone { width: 260px; height: auto; }
 }
 
 /* ============================ 产品展示（跑马灯） ============================ */

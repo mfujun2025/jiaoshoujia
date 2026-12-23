@@ -50,24 +50,13 @@ PAGE_SIZE = 12
 NEWS_CH = "/news/industry/"
 DYN_CH = "/news/dynamics/"
 
-# 原站首页轮播文案（对应原站 ban1 / ban2 主视觉）
+# 原站首页轮播：两帧均使用原站 ban1.jpg 背景 + ban1-tit.png 烤字标题图
+# （原站 SuperSlide 需要至少两帧才能轮播，因此两帧内容相同）
 SLIDES = [
-    {
-        "img": "/original/ban1.jpg",
-        "kicker": "脚手架施工方案",
-        "title": "盘扣式脚手架落地搭设全流程",
-        "sub": "从进场验收到分段验收，逐条对应现行规范条款",
-        "btn": "查看规范依据",
-        "url": "/topics/rule/",
-    },
-    {
-        "img": "/original/ban2.jpg",
-        "kicker": "专项方案编制",
-        "title": "危大工程判定门槛全表",
-        "sub": "37 号令加 31 号文，哪些必须编方案、哪些必须专家论证",
-        "btn": "进入行业新闻",
-        "url": NEWS_CH,
-    },
+    {"img": "/original/ban1.jpg", "tit": "/original/ban1-tit.png",
+     "alt": "盘扣式脚手架 Disc-Lock Scaffolding 安全 经济 高效 美观 环保"},
+    {"img": "/original/ban1.jpg", "tit": "/original/ban1-tit.png",
+     "alt": "盘扣式脚手架 Disc-Lock Scaffolding 安全 经济 高效 美观 环保"},
 ]
 
 # 首页业务卡兜底（原站「产品使用领域」抓取失败时使用）
@@ -535,12 +524,9 @@ def slides_html():
     lis = []
     for s in SLIDES:
         lis.append(
-            '<li><img class="imgban" src="%s" alt="%s">'
-            '<div class="banimg"><span class="ban-kicker">%s</span>'
-            '<div class="ban-title">%s</div><div class="ban-sub">%s</div>'
-            '<a class="ban-btn" href="%s">%s</a></div></li>'
-            % (s["img"], esc(s["title"]), esc(s["kicker"]), esc(s["title"]),
-               esc(s["sub"]), s["url"], esc(s["btn"]))
+            '<li><a href="javascript:;"><img class="imgban" src="%s" alt=""></a>'
+            '<div class="banimg"><img class="imgone" src="%s" alt="%s"></div></li>'
+            % (s["img"], s["tit"], esc(s["alt"]))
         )
     dots = "".join("<li><i></i></li>" for _ in SLIDES)
     return "".join(lis), dots
