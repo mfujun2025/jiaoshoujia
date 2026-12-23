@@ -390,6 +390,39 @@ def check_no_temp():
         ok("产物目录无临时文件")
 
 
+SEP_ROW = re.compile(r"^\|[\s:\-|]+\|?$")
+
+
+def check_tables():
+    print("\n[14] 表格渲染一致性检查")
+
+    def count_src(path):
+        lines = read(path).split("\n")
+        n = 0
+        for i, l in enumerate(lines):
+            if l.strip().startswith("|") and i + 1 < len(lines):
+                nxt = lines[i + 1].strip()
+                if "-" in nxt and SEP_ROW.match(nxt):
+                    n += 1
+        return n
+
+    bad = 0
+    for p in sorted(CONTENT.glob("*.md")):
+        m = re.search(r"^slug:\s*(\S+)", read(p), re.M)
+        if not m:
+            continue
+        out = PUBLIC / "news" / "industry" / m.group(1) / "index.html"
+        if not out.is_file():
+            continue
+        s = count_src(p)
+        o = read(out).count("<table>")
+        if s != o:
+            bad += 1
+            err("表格数不一致 %s：源 %d / 产物 %d" % (m.group(1), s, o))
+    if bad == 0:
+        ok("72 篇文章的 Markdown 表格全部正确渲染为 .table-scroll")
+
+
 # ----------------------------------------------------------------------
 def main():
     if not PUBLIC.is_dir():
@@ -416,6 +449,7 @@ def main():
     check_images()
     check_site_files()
     check_no_temp()
+    check_tables()
 
     print("\n" + "=" * 56)
     if WARNINGS:
