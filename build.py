@@ -933,11 +933,19 @@ def build_about(site, cats, posts, pages, orig):
             '<span class="card-more">进入 →</span></div></a>'
             % (href, esc(label), esc(label), esc(ABOUT_DESC[href]))
         )
+    # 主体先用原站 /about/ 的正文（企业简介 + 2 张实拍图），
+    # 本站说明放到后面，避免栏目首页读起来像本站说明文档。
+    origin_body = orig_body(orig.get("about_profile", {}).get("body", ""))
     content = (
-        '<div class="Titleinfo"><h1 class="tit">关于我们</h1></div>'
+        '<div class="Titleinfo"><h1 class="tit">关于我们</h1>'
+        '<div class="date"><i>原站内容</i></div></div>'
+        '<div class="SinglePage">%s</div>'
+        '<div class="archive-note">以上为原站（www.jslqpk.com）「关于我们」栏目内容原文，'
+        '介绍对象为江苏联强钢构科技有限公司，用于内容溯源；本站为独立的脚手架施工方案资讯站。</div>'
+        '<div class="std-h2">关于脚手架.cn</div>'
         '<div class="SinglePage">%s</div>'
         '<div class="std-h2">子栏目</div><div class="card-grid">%s</div>'
-        % (intro, "".join(cards))
+        % (origin_body, intro, "".join(cards))
     )
     body = inner_page(
         banner="/original/pan-about.jpg",
@@ -1112,15 +1120,25 @@ def build_products(site, cats, posts, pages, orig):
             % (slug, cats["order"].index(slug) + 1, esc(c["name"]),
                esc(c["name"]), esc(c["desc"]))
         )
+    # 主体先用原站 /products/ 的正文（标题 + 4 张产品大图），
+    # 本站产品线与专题地图后置，避免栏目首页读起来像本站说明文档。
+    op = orig.get("products", {})
+    origin_body = orig_body(op.get("body", ""))
     content = (
-        '<div class="Titleinfo"><h1 class="tit">产品展示</h1></div>'
+        '<div class="Titleinfo"><h1 class="tit">%s</h1>'
+        '<div class="date"><i>原站内容</i></div></div>'
+        '<div class="SinglePage">%s</div>'
+        '<div class="archive-note">以上为原站（www.jslqpk.com）「产品展示」栏目内容原文，'
+        '用于对照盘扣式脚手架的构配件形态；本站为资讯站，不从事产品销售与租赁。</div>'
+        '<div class="std-h2">关于本页</div>'
         '<div class="SinglePage">%s</div>'
         '<div class="std-h2">产品线</div><div class="card-grid">%s</div>'
         '<div class="std-h2">技术专题</div>'
         '<div class="archive-note">下列五个专题说明本站文章的主题划分口径，'
         '文章正文全部收在<a href="%s">新闻中心</a>。</div>'
         '<div class="card-grid">%s</div>'
-        % (pages.get("products-index", {}).get("html", ""), "".join(cards),
+        % (esc(op.get("title") or "产品展示"), origin_body,
+           pages.get("products-index", {}).get("html", ""), "".join(cards),
            NEWS_CH, "".join(topic_cards))
     )
     body = inner_page(
@@ -1330,16 +1348,22 @@ def build_case(site, cats, posts, pages, orig):
                esc("原站工程案例：%s" % (it.get("title") or "")))
         )
     cnt = len([q for q in posts if q["category"] == "case"])
+    # 主体直接用原站 /case/ 的 ul.qylist（3 张案例图 + 标题 + 详情页链接），
+    # 去掉原站末尾的分页占位；本站说明放到案例后面。
+    origin_html = re.sub(r'<div class="Pages".*$', "",
+                         orig_body(orig.get("case", {}).get("body", "")), flags=re.S)
     content = (
         '<div class="Titleinfo"><h1 class="tit">工程案例</h1>'
-        '<div class="date"><i>原站案例 %d 个</i></div></div>'
+        '<div class="date"><i>原站内容</i></div></div>'
         '<div class="SinglePage">%s</div>'
-        '<div class="std-h2">案例一览</div><div class="card-grid">%s</div>'
+        '<div class="archive-note">以上为原站（www.jslqpk.com）「工程案例」栏目内容原文，'
+        '配图与详情页一并搬入，详情页沿用原站地址。</div>'
+        '<div class="std-h2">关于本栏目</div>'
+        '<div class="SinglePage">%s</div>'
         '<div class="std-h2">相关阅读</div>'
         '<div class="archive-note">本站不做分类，%d 篇事故复盘文章统一收录在<b>新闻中心</b>，'
         '按发布时间倒序排列。<a href="%s">前往全部文章 →</a></div>'
-        % (len(items), pages.get("case-index", {}).get("html", ""), "".join(cards),
-           cnt, NEWS_CH)
+        % (origin_html, pages.get("case-index", {}).get("html", ""), cnt, NEWS_CH)
     )
     body = inner_page(
         banner="/original/pan-about.jpg",
@@ -1686,31 +1710,40 @@ def build_feedback(site, cats, posts, pages, orig):
     menu = [("读者反馈", "/feedback/"), ("联系我们", "/contact/")]
     ofb = orig.get("feedback", {})
     labels = [l["label"] for l in ofb.get("labels", [])]
+    # 按原站表单结构还原 6 个字段（两行各两项 + 留言内容 + 验证码 + 提交按钮）。
+    # 原站验证码是 PHP 动态图 /e/ShowKey/，不搬；提交按钮也不代收，只提示用法。
     form_html = ""
     if labels:
-        rows = []
-        for lb in labels:
-            clean = lb.replace("(必填)", "")
-            rows.append(
-                '<li><p>%s</p><input type="text" name="%s" placeholder="请输入%s"></li>'
-                % (esc(lb), re.sub(r"[^a-zA-Z0-9]", "", clean) or "field",
-                   esc(clean.rstrip("：").strip()))
-            )
+        def field(i, name, cls=""):
+            lb = labels[i] if i < len(labels) else ""
+            return ('<li><p>%s</p><input type="text" name="%s"%s placeholder="%s"></li>'
+                    % (esc(lb), name, (' class="%s"' % cls) if cls else "",
+                       esc(re.sub(r"\s*\(必填\)", "", lb).rstrip("：").strip())))
         form_html = (
-            '<div class="std-h2">原站反馈表单</div>'
-            '<div class="archive-note">以下为原站（www.jslqpk.com）客户反馈页的表单字段，'
-            '原站表单提交至其自有后台，本站不代收、不转发；请通过<a href="/contact/">联系我们</a>反馈。</div>'
-            '<ul class="feedback-form">%s'
-            '<li><p>留言内容：<span style="color:#f00;font-size:12px;">(必填)</span></p>'
-            '<textarea name="saytext" placeholder="请描述问题、建议或需要补充的资料"></textarea></li>'
-            "</ul>"
+            '<form class="origin-feedback-form" onsubmit="return false;">'
+            '<ul class="liuyan clearfix">%s%s</ul>'
+            '<ul class="liuyan clearfix">%s%s</ul>'
+            '<div class="neicon"><p>%s</p>'
+            '<textarea name="saytext" placeholder="请描述问题、建议或需要补充的资料"></textarea></div>'
+            '<ul class="liuyan lykong clearfix"><li><p>%s</p>'
+            '<input type="text" class="yanzheng" name="key" maxlength="4" placeholder="验证码">'
+            '<span class="captcha-box">原站验证码图</span></li></ul>'
             '<div class="neibtn"><button type="button" class="form_button" '
-            'onclick="alert(\'本站为静态站点，反馈请通过联系我们页面提交。\')">提　交</button></div>'
-            % "".join(rows)
+            'onclick="alert(\'本站为静态站点，不代收原站表单；反馈请通过联系我们页面提交。\')">提 交</button></div>'
+            '</form>'
+            % (field(0, "title"), field(1, "mycall"),
+               field(2, "email"), field(3, "address"),
+               esc(labels[4] if len(labels) > 4 else "留言内容： (必填)"),
+               esc(labels[5] if len(labels) > 5 else "验证码： (必填)"))
         )
     content = (
-        '<div class="Titleinfo"><h1 class="tit">客户反馈</h1></div>'
-        '<div class="SinglePage">%s</div>%s'
+        '<div class="Titleinfo"><h1 class="tit">客户反馈</h1>'
+        '<div class="date"><i>原站内容</i></div></div>'
+        '<div class="archive-note">以下为原站（www.jslqpk.com）客户反馈页的表单结构原文，'
+        '原站表单提交至其自有后台，本站不代收、不转发；请通过<a href="/contact/">联系我们</a>反馈。</div>'
+        '%s'
+        '<div class="std-h2">关于本站反馈</div>'
+        '<div class="SinglePage">%s</div>'
         '<div class="std-h2">提交入口</div>'
         '<div class="card-grid">'
         '<a class="card" href="/contact/"><div class="card-top"><span class="card-tag">反馈与勘误</span></div>'
@@ -1726,7 +1759,7 @@ def build_feedback(site, cats, posts, pages, orig):
         "<h3>现场反复遇到但还没写清的问题</h3><p>本站采用选题队列制，选题来源以一线常见疑问为主，欢迎提出。</p>"
         '<div class="card-foot"><span>脚手架.cn</span><span class="card-more">查看 →</span></div></a>'
         "</div>"
-        % (pages.get("feedback", {}).get("html", ""), form_html)
+        % (form_html, pages.get("feedback", {}).get("html", ""))
     )
     body = inner_page(
         banner="/original/pan-contact.jpg",
