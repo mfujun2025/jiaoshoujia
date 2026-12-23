@@ -641,6 +641,63 @@ figure, figcaption { margin: 0; padding: 0; }
 .archive-note a { color: #0069d0; font-weight: bold; }
 .archive-note a:hover { color: #0054a3; text-decoration: underline; }
 
+/* ============================ 原站内页案例列表与留言表单 ============================ */
+/* 原站内页图片带固定 width/height，窄容器下需要等比缩放避免溢出 */
+.trorh .SinglePage img { max-width: 100% !important; height: auto !important; }
+
+/* 原站 .qylist 在内页（工程案例/荣誉）是三列卡片，与首页跑马灯的同名类布局不同 */
+.trorh .qylist { margin-left: -3%; overflow: hidden; }
+.trorh .qylist li {
+  width: 30.33333%; height: auto; margin-left: 3%; margin-bottom: 4%; float: left;
+  border-bottom: 1px solid #e5e5e5; cursor: pointer;
+}
+.trorh .qylist li .qyimg { width: 100%; height: 192px; overflow: hidden; }
+.trorh .qylist li .qyimg img { width: 100%; height: 192px; transition: all .25s linear; }
+.trorh .qylist li:hover .qyimg img { opacity: 1; transform: scale3d(1.08, 1.08, 1); }
+.trorh .qylist li .box { position: relative; }
+.trorh .qylist li .box .boxtit { padding: 12px 0 8px; }
+.trorh .qylist li .box .boxtit a { font-size: 14px; color: #666; }
+.trorh .qylist li:hover .box .boxtit a { color: #0069d0; }
+.trorh .qylist li .box .boxline { position: absolute; right: 0; top: 14px; }
+.trorh .qylist li .box .boxline .more1 {
+  display: block; width: 36px; height: 18px;
+  background: url(/skin/images/more.png) 14px center no-repeat;
+}
+
+/* 原站客户反馈表单（姓名/电话/邮箱/地址/留言内容/验证码） */
+.trorh .liuyan { width: 95%; overflow: hidden; }
+.trorh .liuyan li { width: 48%; float: left; padding-bottom: 24px; }
+.trorh .liuyan li:last-child { float: right; }
+.trorh .liuyan li p, .trorh .neicon p {
+  text-indent: 15px; margin-bottom: 6px; font-size: 15px; color: #808080;
+}
+.trorh .liuyan li input {
+  width: 99%; height: 46px; border: 1px solid #e2e2e2; padding: 0 10px;
+  background: #fff; font-size: 14px; color: #333;
+}
+.trorh .liuyan li input.yanzheng { width: 48%; height: 46px; }
+.trorh .liuyan li .captcha-box {
+  display: inline-block; width: 48%; height: 46px; line-height: 46px; text-align: center;
+  border: 1px dashed #d5d5d5; background: #fafafa; color: #999; font-size: 12px; vertical-align: top;
+}
+.trorh .neicon { width: 95%; clear: both; padding-bottom: 24px; }
+.trorh .neicon textarea {
+  width: 100%; height: 200px; border: 1px solid #e2e2e2; padding: 10px;
+  background: #fff; font-size: 14px; color: #333;
+}
+.trorh .neibtn { margin: 20px auto 0; overflow: hidden; }
+.trorh .neibtn .form_button {
+  display: block; width: 160px; height: 45px; cursor: pointer;
+  background: #ebebeb; color: #838383; font-size: 16px; border: 0;
+  text-align: center; line-height: 45px; transition: all .2s;
+}
+.trorh .neibtn .form_button:hover { background: #035093; color: #fff; }
+@media (max-width: 768px) {
+  .trorh .qylist li { width: 47%; }
+  .trorh .liuyan li { width: 100%; float: none; padding-bottom: 16px; }
+  .trorh .liuyan li:last-child { float: none; }
+}
+
 .archive { margin-bottom: 8px; }
 .archive-group {
   border: 1px solid #e3e8ee; border-radius: 4px; background: #fff; margin-bottom: 10px; overflow: hidden;
