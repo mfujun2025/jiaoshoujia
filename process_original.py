@@ -11,7 +11,8 @@ import os, re, io, json, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from fetch_original import (BASE, OUT, IMG, fetch, clean_html, strip_tags,
-                            block, inner_blocks, download_img, parse_qylist)
+                            block, div_block, inner_blocks, download_img,
+                            parse_qylist)
 
 SITE = "https://xn--kpuo4jd6z.cn"
 
@@ -57,7 +58,7 @@ def relink(html_text):
 def parse_product(raw, key):
     """产品页：主图 + 说明 + 参数表 + 图集。"""
     out = {}
-    sp = block(raw, r'<div class="SinglePage"[^>]*>', ends=("<div class=\"Pages\"", "<footer"))
+    sp = div_block(raw, r'<div class="SinglePage"[^>]*>')
     sp_clean = clean_html(sp)
     zoom = re.search(r'<div class="zoom-small-image"[^>]*>(.*?)</div>\s*</div>', sp, re.S)
     main_img = ""
@@ -113,7 +114,7 @@ def main():
     # ---------- 关于我们 4 个子页 ----------
     for key in ("about_honor", "about_vod", "about_factory"):
         raw = fetch(BASE + pages[key]["path"])
-        seg = block(raw, r'<div class="trorh[^"]*"[^>]*>', ends=("<div class=\"Pages\"", "</footer>"))
+        seg = div_block(raw, r'<div class="trorh[^"]*"[^>]*>')
         seg = clean_html(seg)
         txt = strip_tags(seg)
         imgs = []
@@ -126,8 +127,7 @@ def main():
 
     # ---------- 企业简介：图片本地化 ----------
     raw = fetch(BASE + pages["about_profile"]["path"])
-    body = clean_html(block(raw, r'<div class="SinglePage"[^>]*>',
-                            ends=("<div class=\"Pages\"", "<footer")))
+    body = clean_html(div_block(raw, r'<div class="SinglePage"[^>]*>'))
     pages["about_profile"]["body"] = localize_images(body)
     pages["about_profile"]["text"] = strip_tags(body)
     print("[about_profile] %d 字" % len(pages["about_profile"]["text"]))
@@ -138,8 +138,7 @@ def main():
         raw = fetch(BASE + pages[key]["path"])
         info = parse_product(raw, key)
         pages[key].update(info)
-        body = clean_html(block(raw, r'<div class="SinglePage"[^>]*>',
-                                ends=("<div class=\"Pages\"", "<footer")))
+        body = clean_html(div_block(raw, r'<div class="SinglePage"[^>]*>'))
         pages[key]["body"] = localize_images(body)
         pages[key]["text"] = strip_tags(body)
         print("[%s] 说明 %d 字，图集 %d 项，主图 %s"
@@ -148,8 +147,7 @@ def main():
 
     # ---------- 工程案例 ----------
     raw = fetch(BASE + pages["case"]["path"])
-    seg = clean_html(block(raw, r'<div class="trorh[^"]*"[^>]*>',
-                           ends=("<div class=\"Pages\"", "<footer")))
+    seg = clean_html(div_block(raw, r'<div class="trorh[^"]*"[^>]*>'))
     items = []
     for li in re.findall(r'<li>(.*?)</li>', seg, re.S):
         im = re.search(r'<img[^>]*src="([^"]+)"[^>]*alt="([^"]*)"', li)
@@ -164,8 +162,7 @@ def main():
         detail = ""
         if url:
             d = fetch(BASE + url)
-            dbody = clean_html(block(d, r'<div class="SinglePage"[^>]*>',
-                                    ends=("<div class=\"Pages\"", "<footer")))
+            dbody = clean_html(div_block(d, r'<div class="SinglePage"[^>]*>'))
             detail = localize_images(dbody)
         items.append({"img": im.group(1), "alt": im.group(2), "url": url,
                       "img_local": download_img(im.group(1)),
@@ -177,8 +174,7 @@ def main():
 
     # ---------- 联系我们 ----------
     raw = fetch(BASE + pages["contact"]["path"])
-    seg = clean_html(block(raw, r'<div class="SinglePage"[^>]*>',
-                           ends=("<div class=\"Pages\"", "<footer")))
+    seg = clean_html(div_block(raw, r'<div class="SinglePage"[^>]*>'))
     pages["contact"]["body"] = localize_images(seg)
     pages["contact"]["text"] = strip_tags(seg)
     print("[contact] %d 字" % len(pages["contact"]["text"]))

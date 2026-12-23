@@ -83,6 +83,28 @@ def block(raw, start_re, ends=("<div class=\"Pages\"", "</footer>")):
     return raw[start:best]
 
 
+def div_block(raw, start_re):
+    """按 div 标签深度配平，精确取某个 div 容器内部 HTML。
+
+    start_re 是容器开标签的正则。原站文章页的 .SinglePage 之后既没有 .Pages 也没有
+    </footer>，用「最近结束标记」的取法会把整段原站页脚（含原站备案号）一起吞进正文，
+    必须靠标签配平来定界。
+    """
+    m = re.search(start_re, raw, re.S)
+    if not m:
+        return ""
+    start = m.end()
+    depth = 1
+    for t in re.finditer(r'<div\b[^>]*>|</div>', raw[start:], re.I):
+        if t.group(0).lower().startswith("</"):
+            depth -= 1
+            if depth == 0:
+                return raw[start:start + t.start()]
+        else:
+            depth += 1
+    return raw[start:]
+
+
 def inner_blocks(raw, cls):
     """返回所有 class="cls" 的兄弟块（按出现顺序切分）。"""
     parts = re.split(r'(?=<div class="%s")' % re.escape(cls), raw)
@@ -132,7 +154,7 @@ def parse_news_detail(url):
     title = strip_tags(m.group(1)) if m else ""
     m = re.search(r'发布时间：\s*([0-9\-: ]+)', ti)
     dt = m.group(1).strip() if m else ""
-    body = clean_html(block(raw, r'<div class="SinglePage"[^>]*>'))
+    body = clean_html(div_block(raw, r'<div class="SinglePage"[^>]*>'))
     return {"title": title, "datetime": dt, "body": body.strip()}
 
 
@@ -151,7 +173,12 @@ def download_img(rel):
     data = b""
     for i in range(3):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": BASE + "/"})
+            headers = {"User-Agent": UA}
+            # 只在图片属于原站时带原站 Referer：外站 CDN（如腾讯 inews.gtimg.com）
+            # 会以「盗链」为由返回 403，带错 Referer 反而下载不到。
+            if url.startswith(BASE):
+                headers["Referer"] = BASE + "/"
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = r.read()
             break
@@ -227,7 +254,7 @@ def main():
         raw = fetch(BASE + path)
         if not raw:
             continue
-        body = clean_html(block(raw, r'<div class="SinglePage"[^>]*>'))
+        body = clean_html(div_block(raw, r'<div class="SinglePage"[^>]*>'))
         m = re.search(r'<h[12][^>]*class="tit"[^>]*>(.*?)</h[12]>', raw, re.S)
         title = strip_tags(m.group(1)) if m else ""
         entry = {"path": path, "title": title, "text": strip_tags(body), "body": body}

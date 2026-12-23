@@ -30,6 +30,7 @@ import sys
 import json
 import base64
 import argparse
+import hashlib
 import urllib.request
 import urllib.error
 
@@ -113,29 +114,76 @@ def blob_sha(token, repo, abspath):
     return res["sha"]
 
 
+def local_blob_sha(abspath):
+    """本地算 git blob 的 SHA-1（sha1("blob <len>\\0" + 内容)）。
+
+    有了它就能在上传前和远端 tree 比对，只推真正变更的文件 ——
+    整树重推 800+ 个 blob 在本机代理下要十几分钟，增量通常只要几秒。
+    """
+    with open(abspath, "rb") as f:
+        data = f.read()
+    h = hashlib.sha1()
+    h.update(b"blob %d\0" % len(data))
+    h.update(data)
+    return h.hexdigest()
+
+
+def remote_tree_map(token, repo, branch):
+    """取分支当前所有文件路径 → blob sha。分支不存在返回空 dict。"""
+    ref = api("GET", "/repos/%s/git/ref/heads/%s" % (repo, branch), token)
+    if ref.get("__status__") == 404:
+        return {}, None
+    head = ref["object"]["sha"]
+    commit = api("GET", "/repos/%s/git/commits/%s" % (repo, head), token)
+    tree_sha = commit["tree"]["sha"]
+    out = {}
+    t = api("GET", "/repos/%s/git/trees/%s?recursive=1" % (repo, tree_sha), token)
+    if t.get("truncated"):
+        raise SystemExit("远端 tree 过大被截断，无法做增量比对，请手动核对后再推。")
+    for e in t.get("tree", []):
+        if e.get("type") == "blob":
+            out[e["path"]] = e["sha"]
+    return out, head
+
+
 def push_branch(token, repo, branch, files, message, keep_others=False):
-    """把 files（{rel: abspath}）作为一个 commit 推到 branch。"""
+    """把 files（{rel: abspath}）作为一个 commit 推到 branch。
+
+    增量策略：先用本地算出的 blob SHA 与远端 tree 比对，
+    未变更的文件直接复用远端 sha（不重复上传），远端多出来的路径用 sha=null 删除。
+    """
+    remote, head = remote_tree_map(token, repo, branch)
+
     entries = []
+    reused = 0
+    uploaded = 0
     for rel, abspath in sorted(files.items()):
-        entries.append({
-            "path": rel,
-            "mode": "100644",
-            "type": "blob",
-            "sha": blob_sha(token, repo, abspath),
-        })
-    print("   已上传 %d 个 blob" % len(entries))
+        sha = local_blob_sha(abspath)
+        if remote.get(rel) == sha:
+            entries.append({"path": rel, "mode": "100644", "type": "blob", "sha": sha})
+            reused += 1
+            continue
+        real = blob_sha(token, repo, abspath)
+        entries.append({"path": rel, "mode": "100644", "type": "blob", "sha": real})
+        uploaded += 1
+
+    # 远端存在、本地已删除的路径 → 显式置 null 才能真正删掉
+    removed = 0
+    if not keep_others:
+        for rel in remote:
+            if rel not in files:
+                entries.append({"path": rel, "mode": "100644", "type": "blob", "sha": None})
+                removed += 1
+
+    print("   \u590d\u7528 %d \u4e2a\u672a\u53d8\u66f4 blob\uff0c\u4e0a\u4f20 %d \u4e2a\uff0c\u5220\u9664 %d \u4e2a" % (reused, uploaded, removed))
 
     tree_payload = {"tree": entries}
-    if keep_others:
-        ref = api("GET", "/repos/%s/git/ref/heads/%s" % (repo, branch), token)
-        if ref.get("__status__") != 404:
-            base = api("GET", "/repos/%s/git/commits/%s" % (repo, ref["object"]["sha"]), token)
-            tree_payload["base_tree"] = base["tree"]["sha"]
+    if head:
+        base = api("GET", "/repos/%s/git/commits/%s" % (repo, head), token)
+        tree_payload["base_tree"] = base["tree"]["sha"]
     tree = api("POST", "/repos/%s/git/trees" % repo, token, tree_payload)
 
-    # 取已有 commit 作为 parent（没有则创建初始提交）
-    ref = api("GET", "/repos/%s/git/ref/heads/%s" % (repo, branch), token)
-    parents = [] if ref.get("__status__") == 404 else [ref["object"]["sha"]]
+    parents = [] if not head else [head]
     commit_payload = {"message": message, "tree": tree["sha"]}
     if parents:
         commit_payload["parents"] = parents
@@ -146,8 +194,8 @@ def push_branch(token, repo, branch, files, message, keep_others=False):
             {"sha": commit["sha"]})
     else:
         api("POST", "/repos/%s/git/refs" % repo, token,
-            {"ref": "refs/heads/" + branch, "sha": commit["sha"]})
-    print("   %s → %s（%s）" % (branch, commit["sha"][:8], message))
+            {"ref": "refs/heads/%s" % branch, "sha": commit["sha"]})
+    print("   %s \u2192 %s\uff08%s\uff09" % (branch, commit["sha"][:8], message))
     return commit["sha"]
 
 

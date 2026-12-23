@@ -579,6 +579,34 @@ def check_original():
     else:
         ok("原站工程案例详情页 %d 个" % n_case)
 
+    # 6) 原站正文不得混入原站页脚 / 身份信息，也不得残留外站热链图片
+    #    （曾因正文取块边界没配平，把原站 footer 整块吞进正文，连带原站备案号一起搬了进来；
+    #      原站正文里的腾讯 CDN 图若不本地化，浏览器侧会因防盗链返回 403）
+    #    注意：只查「原站身份信息的内容」，不查 footer-title / foot-copytxt 这类类名 ——
+    #    本站页脚沿用了原站的类名，但内容是本站自己的。
+    footer_marks = ["江苏联强钢构科技有限公司 版权所有", "苏ICP备2021015287",
+                    "32120402001029", "beian.miit.gov.cn", "beian.mps.gov.cn",
+                    "e/public/ViewClick"]
+    dirty = []
+    for a in news:
+        rel = a["url"].strip("/")
+        f = PUBLIC / rel
+        if not f.is_file():
+            continue
+        h = read(f)
+        hit = [m for m in footer_marks if m in h]
+        hot = re.findall(r'<img[^>]*src="(https?://[^"]+)"', h)
+        if hit:
+            dirty.append("/%s 混入原站页脚/备案信息 %s" % (rel, hit))
+        elif hot:
+            dirty.append("/%s 残留外站热链图 %d 处" % (rel, len(hot)))
+    if dirty:
+        for d0 in dirty:
+            bad += 1
+            err(d0)
+    else:
+        ok("原站正文无页脚/备案信息混入，无外站热链图（%d 篇全部本地化）" % len(news))
+
 
 # ----------------------------------------------------------------------
 def main():
