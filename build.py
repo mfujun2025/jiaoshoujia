@@ -410,11 +410,28 @@ def url(path):
     return SITE_URL + path
 
 
+# 全站不出现原站公司名：所有可见文本（含标题、摘要、正文、meta、JSON-LD）统一替换为本站名
+ORIGIN_NAME_REPLACEMENTS = [
+    ("江苏联强钢构科技有限公司", "脚手架.cn"),
+    ("江苏联强钢构", "脚手架.cn"),
+    ("联强钢构", "脚手架.cn"),
+    ("江苏联强", "脚手架.cn"),
+    ("联强", "脚手架.cn"),
+]
+
+
+def debrand(text):
+    """把原站公司名替换为本站名，按长度从长到短依次替换。"""
+    for old, new in ORIGIN_NAME_REPLACEMENTS:
+        text = text.replace(old, new)
+    return text
+
+
 def write(rel, text):
     """写入 public/ 下的相对路径。"""
     p = PUBLIC_DIR / rel
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(text, encoding="utf-8")
+    p.write_text(debrand(text), encoding="utf-8")
 
 
 # ======================================================================
@@ -820,7 +837,7 @@ def build_home(site, cats, posts, pages, orig):
     else:
         # 原站公司简介段落照搬，但标明出处 —— 不能让读者误以为这是本站主体介绍
         company_text = ("以下为原站「关于我们」栏目的原文介绍，"
-                        "介绍对象为江苏联强钢构科技有限公司：\n" + company_text)
+                        "原企业名已统一替换为脚手架.cn：\n" + company_text)
 
     body = render(
         "home.html",
@@ -927,7 +944,7 @@ def build_about(site, cats, posts, pages, orig):
         '<div class="date"><i>原站内容</i></div></div>'
         '<div class="SinglePage">%s</div>'
         '<div class="archive-note">以上为原站（www.jslqpk.com）「关于我们」栏目内容原文，'
-        '介绍对象为江苏联强钢构科技有限公司，用于内容溯源；本站为独立的脚手架施工方案资讯站。</div>'
+        '原企业名已统一替换为脚手架.cn；本站为独立的脚手架施工方案资讯站。</div>'
         '<div class="std-h2">关于脚手架.cn</div>'
         '<div class="SinglePage">%s</div>'
         '<div class="std-h2">子栏目</div><div class="card-grid">%s</div>'
@@ -970,7 +987,7 @@ def build_about(site, cats, posts, pages, orig):
                 '<div class="std-h2">关于脚手架.cn</div>'
                 '<div class="SinglePage">%s</div>'
                 '<div class="archive-note">上方企业简介为原站（www.jslqpk.com）公开内容原文，'
-                '用于对照盘扣式脚手架产品的行业背景；本站为独立的脚手架施工方案资讯站，'
+                '原企业名已统一替换为脚手架.cn；本站为独立的脚手架施工方案资讯站，'
                 '文章版权与责任归属请见<a href="/contact/">联系我们</a>。</div>'
                 % pages.get("about-profile", {}).get("html", "")
             )

@@ -540,8 +540,9 @@ def check_original():
     hub = PUBLIC / "news" / "index.html"
     if hub.is_file():
         body = read(hub)
+        from build import debrand
         miss = [a["title"] for a in news
-                if a["title"][:12] not in body]
+                if debrand(a["title"])[:12] not in body]
         if miss:
             bad += 1
             err("新闻中心未收录原站文章 %d 篇：%s" % (len(miss), miss[0][:24]))
@@ -606,6 +607,24 @@ def check_original():
             err(d0)
     else:
         ok("原站正文无页脚/备案信息混入，无外站热链图（%d 篇全部本地化）" % len(news))
+
+    # 7) 全站不得出现原站公司名（标题、摘要、正文、meta、JSON-LD 一律用「脚手架.cn」）
+    from build import ORIGIN_NAME_REPLACEMENTS
+    branded = []
+    for f in PUBLIC.rglob("*"):
+        if not f.is_file() or f.suffix.lower() not in (".html", ".xml", ".css", ".js", ".txt"):
+            continue
+        h = read(f)
+        for old, _ in ORIGIN_NAME_REPLACEMENTS:
+            if old in h:
+                branded.append("%s 含原站公司名「%s」" % (f.relative_to(PUBLIC), old))
+                break
+    if branded:
+        for b0 in branded[:10]:
+            bad += 1
+            err(b0)
+    else:
+        ok("全站无原站公司名残留（统一为「脚手架.cn」）")
 
 
 # ----------------------------------------------------------------------
