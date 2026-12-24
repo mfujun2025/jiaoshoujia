@@ -12,43 +12,11 @@
   "author": "脚手架.cn 编辑部",
   "author_note": "本站内容由编辑部依据现行规范与公开发布的政府文件整理，涉及具体项目时以经审批的专项施工方案为准。",
   "nav": [
-    { "label": "网站首页", "url": "/" },
-    {
-      "label": "关于我们",
-      "url": "/about/",
-      "children": [
-        { "label": "企业简介", "url": "/about/profile/" },
-        { "label": "企业荣誉", "url": "/about/honor/" },
-        { "label": "企业视频", "url": "/about/vod/" },
-        { "label": "厂区一览", "url": "/about/factory/" }
-      ]
-    },
-    {
-      "label": "产品展示",
-      "url": "/products/",
-      "children": [
-        { "label": "盘扣48系列", "url": "/products/pankou/" },
-        { "label": "盘扣60系列", "url": "/products/pankou60/" },
-        { "label": "配套产品", "url": "/products/peitao/" },
-        { "label": "盘扣附件", "url": "/products/peijian/" }
-      ]
-    },
-    { "label": "工程案例", "url": "/case/" },
-    {
-      "label": "新闻中心",
-      "url": "/news/",
-      "children": [
-        { "label": "公司动态", "url": "/news/dynamics/" },
-        { "label": "行业新闻", "url": "/news/industry/" }
-      ]
-    },
-    { "label": "客户反馈", "url": "/feedback/" },
-    { "label": "联系我们", "url": "/contact/" }
-  ],
-  "footer_extra": [
-    { "label": "技术专题", "url": "/topics/" },
-    { "label": "规范资料库", "url": "/standards/" },
-    { "label": "站内搜索", "url": "/search/" },
-    { "label": "站点地图", "url": "/sitemap/" }
+    { "label": "首页", "url": "/" },
+    { "label": "规范标准", "url": "/standards/" },
+    { "label": "方案资讯", "url": "/news/" },
+    { "label": "架体类型", "url": "/category/type/" },
+    { "label": "安全验收", "url": "/category/safe/" },
+    { "label": "搜索", "url": "/search/" }
   ]
 }
