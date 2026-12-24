@@ -478,22 +478,11 @@ def _is_current(target, current):
 
 
 def footer_menu_html(site):
-    """页脚多栏菜单。"""
-    out = []
-    for nav in site["nav"]:
-        children = nav.get("children") or []
-        links = [nav] + children
-        dds = "".join('<dd><a href="%s">%s</a></dd>' % (x["url"], esc(x["label"])) for x in links)
-        out.append("<dl><dt>%s</dt>%s</dl>" % (esc(nav["label"]), dds))
-    extra = site.get("footer_extra") or [
-        {"label": "规范资料库", "url": "/standards/"},
-        {"label": "站内搜索", "url": "/search/"},
-        {"label": "站点地图", "url": "/sitemap/"},
-    ]
-    for x in extra:
-        dds = '<dd><a href="%s">%s</a></dd>' % (x["url"], esc(x["label"]))
-        out.append("<dl><dt>%s</dt>%s</dl>" % (esc(x["label"]), dds))
-    return "".join(out)
+    """页脚快速导航：仅保留一级入口，紧凑排列，不重复标题与子项。"""
+    links = list(site["nav"]) + list(site.get("footer_extra") or [])
+    items = "".join('<li><a href="%s">%s</a></li>' % (x["url"], esc(x["label"]))
+                    for x in links)
+    return '<div class="footer-title">快速导航</div><ul class="footer-links">%s</ul>' % items
 
 
 # ======================================================================

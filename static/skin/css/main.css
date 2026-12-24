@@ -719,27 +719,20 @@ figure, figcaption { margin: 0; padding: 0; }
 /* ============================ 页脚 ============================ */
 .footer { padding: 0; background-color: #292a35; position: relative; }
 .footer-top-line { width: 100%; height: 5px; background: linear-gradient(180deg, #0069d0, #0069d0); }
-.foot-cent { width: 1200px; margin: 40px auto; display: flex; }
-.foot-menu { width: 640px; float: left; display: flex; flex-wrap: wrap; }
-.foot-menu dl { float: left; padding-right: 60px; }
-.foot-menu dl dt { color: #aaa; font-size: 18px; padding-bottom: 16px; }
-.foot-menu dl dd { float: none; width: 100%; height: 34px; line-height: 34px; color: #888; font-size: 14px; }
-.foot-menu dl dd a { color: #888; }
-.foot-menu dl dd a:hover { color: #0069d0; }
-.foot-contact { width: 330px; float: left; }
+.foot-cent { width: 1200px; margin: 44px auto; display: flex; align-items: flex-start; }
+.foot-menu { width: 610px; flex: 0 0 610px; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+.footer-links li { float: none; width: auto; }
+.footer-links a { color: #96969f; font-size: 14px; line-height: 24px; }
+.footer-links a:hover { color: #fff; }
+.foot-contact { width: 310px; flex: 0 0 310px; }
 .foot-contact .footer-nav li {
-  float: none; width: 100%; height: 34px; line-height: 34px; color: #888; font-size: 14px;
+  float: none; width: 100%; height: 30px; line-height: 30px; color: #96969f; font-size: 14px;
 }
-.footer-title { color: #aaa; font-size: 18px; padding-bottom: 16px; }
-.icon-footer {
-  display: inline-block; width: 24px; height: 24px; background: url(/skin/images/footico.png) no-repeat;
-  position: relative; top: 7px; margin-right: 6px;
-}
-.address-icon { background-position: 0 2px; }
-.phone-icon { background-position: 0 -31px; }
-.fax-icon { background-position: 0 -65px; }
-.email-icon { background-position: 0 -99px; }
-.foot-focus { float: left; }
+.foot-contact .footer-nav a { color: #96969f; }
+.foot-contact .footer-nav a:hover { color: #fff; }
+.footer-title { color: #e3e3e8; font-size: 16px; padding-bottom: 16px; }
+.foot-focus { flex: 1; padding-left: 20px; }
 .foot-focus .qrcode img { width: 120px; height: 120px; display: block; object-fit: contain; }
 .contact-qr { margin: 30px auto 0; text-align: center; }
 .contact-qr img { width: 220px; height: 220px; object-fit: contain; }
@@ -750,11 +743,8 @@ figure, figcaption { margin: 0; padding: 0; }
 }
 .foot-copytxt a { color: #64646d; }
 @media (max-width: 800px) {
-  .foot-cent { width: 100%; margin: 40px auto; display: block; }
-  .foot-menu { width: 100%; float: left; }
-  .foot-menu dl { float: left; width: 40%; padding: 0 5% 30px; }
-  .foot-contact { width: 90%; float: left; padding: 0 5% 30px; }
-  .foot-focus { float: left; width: 90%; padding: 0 5%; }
+  .foot-cent { width: 90%; margin: 36px auto; display: block; }
+  .foot-menu, .foot-contact, .foot-focus { width: 100%; padding: 0 0 28px; }
   .foot-copytxt { width: 90%; padding: 20px 5%; margin: 0 auto; }
 }
 
