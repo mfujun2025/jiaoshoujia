@@ -4,20 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no">
 <title>客户反馈 - 脚手架.cn</title>
-<meta name="description" content="脚手架.cn 的读者反馈栏目：内容勘误、资料补充、分类建议与选题建议的处理路径与时效说明。">
-<meta name="keywords" content="脚手架.cn 反馈,内容勘误,资料补充,选题建议">
+<meta name="description" content="脚手架.cn 客户反馈表单。">
+<meta name="keywords" content="脚手架.cn,客户反馈,留言">
 <link rel="canonical" href="https://xn--kpuo4jd6z.cn/feedback/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="脚手架.cn">
 <meta property="og:title" content="客户反馈 - 脚手架.cn">
-<meta property="og:description" content="脚手架.cn 的读者反馈栏目：内容勘误、资料补充、分类建议与选题建议的处理路径与时效说明。">
+<meta property="og:description" content="脚手架.cn 客户反馈表单。">
 <meta property="og:url" content="https://xn--kpuo4jd6z.cn/feedback/">
 <meta property="og:image" content="https://xn--kpuo4jd6z.cn/skin/images/banner1.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://xn--kpuo4jd6z.cn/skin/images/banner1.jpg">
 <meta name="theme-color" content="#0054a3">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/skin/css/main.css?v=48c3335b">
+<link rel="stylesheet" href="/skin/css/main.css?v=b463d2f2">
 
 </head>
 <body id="feedback">
@@ -66,7 +66,8 @@
         <li class="links"><i></i><a href="/feedback/">读者反馈</a></li><li class=""><i></i><a href="/contact/">联系我们</a></li>
       </ul>
       <div class="trorh">
-<div class="Titleinfo"><h1 class="tit">客户反馈</h1></div><form class="origin-feedback-form" onsubmit="return false;"><ul class="liuyan clearfix"><li><p>姓名： (必填)</p><input type="text" name="title" placeholder="姓名"></li><li><p>电话： (必填)</p><input type="text" name="mycall" placeholder="电话"></li></ul><ul class="liuyan clearfix"><li><p>邮箱：</p><input type="text" name="email" placeholder="邮箱"></li><li><p>地址：</p><input type="text" name="address" placeholder="地址"></li></ul><div class="neicon"><p>留言内容： (必填)</p><textarea name="saytext" placeholder="请描述问题、建议或需要补充的资料"></textarea></div><ul class="liuyan lykong clearfix"><li><p>验证码： (必填)</p><input type="text" class="yanzheng" name="key" maxlength="4" placeholder="验证码"><span class="captcha-box">原站验证码图</span></li></ul><div class="neibtn"><button type="button" class="form_button" onclick="alert('本站为静态站点，不代收原站表单；反馈请通过联系我们页面提交。')">提 交</button></div></form><div class="std-h2">提交入口</div><div class="card-grid"><a class="card" href="/contact/"><div class="card-top"><span class="card-tag">反馈与勘误</span></div><h3>内容勘误与纠错</h3><p>发现与现行标准不一致的表述、计算口径偏差、条文引用错误，请告诉我们并注明依据文件与条款号。</p><div class="card-foot"><span>脚手架.cn</span><span class="card-more">前往 →</span></div></a><a class="card" href="/contact/"><div class="card-top"><span class="card-tag">内容合作</span></div><h3>内容合作与转载授权</h3><p>专题约稿、资料共建、整篇转载或用于对外培训材料，请先说明用途与内容方向。</p><div class="card-foot"><span>脚手架.cn</span><span class="card-more">前往 →</span></div></a><a class="card" href="/topics/rule/"><div class="card-top"><span class="card-tag">资料补充</span></div><h3>已公开但未收录的资料</h3><p>你手上有公开可查的规范解读、事故调查报告或地方实施细则，欢迎提供线索。</p><div class="card-foot"><span>脚手架.cn</span><span class="card-more">查看专题 →</span></div></a><a class="card" href="/sitemap/"><div class="card-top"><span class="card-tag">选题建议</span></div><h3>现场反复遇到但还没写清的问题</h3><p>本站采用选题队列制，选题来源以一线常见疑问为主，欢迎提出。</p><div class="card-foot"><span>脚手架.cn</span><span class="card-more">查看 →</span></div></a></div>
+<div class="Titleinfo"><h1 class="tit">客户反馈</h1></div><form id="feedbackForm" class="origin-feedback-form"><ul class="liuyan clearfix"><li><p>姓名：<span class="req">(必填)</span></p><input type="text" name="title" id="fb-name" required placeholder="请输入姓名"></li><li><p>电话：<span class="req">(必填)</span></p><input type="tel" name="mycall" id="fb-tel" required placeholder="请输入电话"></li></ul><ul class="liuyan clearfix"><li><p>邮箱：</p><input type="email" name="email" id="fb-email" placeholder="请输入邮箱"></li><li><p>地址：</p><input type="text" name="address" id="fb-address" placeholder="请输入地址"></li></ul><div class="neicon"><p>留言内容：<span class="req">(必填)</span></p><textarea name="saytext" id="fb-msg" required placeholder="请描述问题、建议或需要补充的资料"></textarea></div><div class="neibtn"><button type="submit" class="form_button" id="fb-submit">提 交</button></div><div id="fb-status" class="fb-status" role="status" aria-live="polite"></div></form><script>(function(){var f=document.getElementById("feedbackForm"); if(!f) return;var b=document.getElementById("fb-submit"), s=document.getElementById("fb-status");var g=function(id){return (document.getElementById(id).value||"").trim();};f.addEventListener("submit",function(e){e.preventDefault(); if(!f.reportValidity()) return;var text=["【脚手架.cn 客户反馈】","姓名："+g("fb-name"),"电话："+g("fb-tel"),"邮箱："+(g("fb-email")||"—"),"地址："+(g("fb-address")||"—"),"留言内容："+g("fb-msg"),"来源页面："+location.href,"提交时间："+new Date().toLocaleString("zh-CN")].join("
+");b.disabled=true; b.textContent="提交中…"; s.className="fb-status"; s.textContent="";fetch("https://open.feishu.cn/open-apis/bot/v2/hook/716d223d-c336-4d8c-851e-2f9686878204",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({msg_type:"text",content:{text:text}})}).then(function(r){return r.json().then(function(j){if(!r.ok||(j.code&&j.code!==0)) throw new Error(j.msg||("HTTP "+r.status)); return j;});}).then(function(){s.className="fb-status ok"; s.textContent="提交成功，感谢反馈！"; f.reset();}).catch(function(err){s.className="fb-status err";s.textContent="提交失败："+(err.message||"网络异常")+"，请稍后重试。";}).finally(function(){b.disabled=false; b.textContent="提 交";});});})();</script>
       </div>
     </div>
   </div>
@@ -101,7 +102,7 @@
   </div>
 </footer>
 
-<script src="/skin/js/clone.js?v=48c3335b" defer></script>
+<script src="/skin/js/clone.js?v=b463d2f2" defer></script>
 
 </body>
 </html>
