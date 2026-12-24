@@ -668,6 +668,11 @@ figure, figcaption { margin: 0; padding: 0; }
   text-align: center; line-height: 45px; transition: all .2s;
 }
 .trorh .neibtn .form_button:hover { background: #035093; color: #fff; }
+.trorh .neibtn .form_button:disabled { cursor: wait; opacity: .7; }
+.trorh .origin-feedback-form .req { color: #f00; font-size: 12px; }
+.trorh .fb-status { margin-top: 22px; font-size: 14px; line-height: 22px; min-height: 22px; }
+.trorh .fb-status.ok { color: #1a7f37; }
+.trorh .fb-status.err { color: #c0392b; }
 @media (max-width: 768px) {
   .trorh .qylist li { width: 47%; }
   .trorh .liuyan li { width: 100%; float: none; padding-bottom: 16px; }

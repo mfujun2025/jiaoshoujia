@@ -626,6 +626,27 @@ def check_original():
     else:
         ok("全站无原站公司名残留（统一为「脚手架.cn」）")
 
+    # 8) 全站不得出现源站网址，且客户反馈表单已接入飞书 webhook
+    site_url_hits = []
+    for f in PUBLIC.rglob("*"):
+        if not f.is_file() or f.suffix.lower() not in (".html", ".xml", ".css", ".js", ".txt"):
+            continue
+        if "jslqpk" in read(f).lower():
+            site_url_hits.append(str(f.relative_to(PUBLIC)))
+    if site_url_hits:
+        for s0 in site_url_hits[:10]:
+            bad += 1
+            err("残留源站网址：%s" % s0)
+    else:
+        ok("全站无源站网址残留")
+
+    fb = PUBLIC / "feedback" / "index.html"
+    if not fb.is_file() or "open.feishu.cn/open-apis/bot/v2/hook/" not in read(fb):
+        bad += 1
+        err("客户反馈页未接入飞书表单")
+    else:
+        ok("客户反馈表单已接入飞书 webhook")
+
 
 # ----------------------------------------------------------------------
 def main():

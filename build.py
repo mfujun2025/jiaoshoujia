@@ -1660,56 +1660,57 @@ def build_original_articles(site, cats, orig_news):
         )
 
 
+FEISHU_WEBHOOK = "https://open.feishu.cn/open-apis/bot/v2/hook/716d223d-c336-4d8c-851e-2f9686878204"
+
+
 def build_feedback(site, cats, posts, pages, orig):
+    """客户反馈：只保留原站表单结构，提交到飞书机器人 webhook。"""
     menu = [("读者反馈", "/feedback/"), ("联系我们", "/contact/")]
-    ofb = orig.get("feedback", {})
-    labels = [l["label"] for l in ofb.get("labels", [])]
-    # 按原站表单结构还原 6 个字段（两行各两项 + 留言内容 + 验证码 + 提交按钮）。
-    # 原站验证码是 PHP 动态图 /e/ShowKey/，不搬；提交按钮也不代收，只提示用法。
-    form_html = ""
-    if labels:
-        def field(i, name, cls=""):
-            lb = labels[i] if i < len(labels) else ""
-            return ('<li><p>%s</p><input type="text" name="%s"%s placeholder="%s"></li>'
-                    % (esc(lb), name, (' class="%s"' % cls) if cls else "",
-                       esc(re.sub(r"\s*\(必填\)", "", lb).rstrip("：").strip())))
-        form_html = (
-            '<form class="origin-feedback-form" onsubmit="return false;">'
-            '<ul class="liuyan clearfix">%s%s</ul>'
-            '<ul class="liuyan clearfix">%s%s</ul>'
-            '<div class="neicon"><p>%s</p>'
-            '<textarea name="saytext" placeholder="请描述问题、建议或需要补充的资料"></textarea></div>'
-            '<ul class="liuyan lykong clearfix"><li><p>%s</p>'
-            '<input type="text" class="yanzheng" name="key" maxlength="4" placeholder="验证码">'
-            '<span class="captcha-box">原站验证码图</span></li></ul>'
-            '<div class="neibtn"><button type="button" class="form_button" '
-            'onclick="alert(\'本站为静态站点，不代收原站表单；反馈请通过联系我们页面提交。\')">提 交</button></div>'
-            '</form>'
-            % (field(0, "title"), field(1, "mycall"),
-               field(2, "email"), field(3, "address"),
-               esc(labels[4] if len(labels) > 4 else "留言内容： (必填)"),
-               esc(labels[5] if len(labels) > 5 else "验证码： (必填)"))
-        )
+    form_html = (
+        '<form id="feedbackForm" class="origin-feedback-form">'
+        '<ul class="liuyan clearfix">'
+        '<li><p>姓名：<span class="req">(必填)</span></p>'
+        '<input type="text" name="title" id="fb-name" required placeholder="请输入姓名"></li>'
+        '<li><p>电话：<span class="req">(必填)</span></p>'
+        '<input type="tel" name="mycall" id="fb-tel" required placeholder="请输入电话"></li>'
+        '</ul>'
+        '<ul class="liuyan clearfix">'
+        '<li><p>邮箱：</p><input type="email" name="email" id="fb-email" placeholder="请输入邮箱"></li>'
+        '<li><p>地址：</p><input type="text" name="address" id="fb-address" placeholder="请输入地址"></li>'
+        '</ul>'
+        '<div class="neicon"><p>留言内容：<span class="req">(必填)</span></p>'
+        '<textarea name="saytext" id="fb-msg" required placeholder="请描述问题、建议或需要补充的资料"></textarea></div>'
+        '<div class="neibtn"><button type="submit" class="form_button" id="fb-submit">提 交</button></div>'
+        '<div id="fb-status" class="fb-status" role="status" aria-live="polite"></div>'
+        '</form>'
+        '<script>'
+        '(function(){'
+        'var f=document.getElementById("feedbackForm"); if(!f) return;'
+        'var b=document.getElementById("fb-submit"), s=document.getElementById("fb-status");'
+        'var g=function(id){return (document.getElementById(id).value||"").trim();};'
+        'f.addEventListener("submit",function(e){'
+        'e.preventDefault(); if(!f.reportValidity()) return;'
+        'var text=["【脚手架.cn 客户反馈】",'
+        '"姓名："+g("fb-name"),"电话："+g("fb-tel"),'
+        '"邮箱："+(g("fb-email")||"—"),"地址："+(g("fb-address")||"—"),'
+        '"留言内容："+g("fb-msg"),"来源页面："+location.href,'
+        '"提交时间："+new Date().toLocaleString("zh-CN")].join("\n");'
+        'b.disabled=true; b.textContent="提交中…"; s.className="fb-status"; s.textContent="";'
+        'fetch(%s,{method:"POST",headers:{"Content-Type":"application/json"},'
+        'body:JSON.stringify({msg_type:"text",content:{text:text}})}'
+        ').then(function(r){return r.json().then(function(j){'
+        'if(!r.ok||(j.code&&j.code!==0)) throw new Error(j.msg||("HTTP "+r.status)); return j;});'
+        '}).then(function(){s.className="fb-status ok"; s.textContent="提交成功，感谢反馈！"; f.reset();'
+        '}).catch(function(err){s.className="fb-status err";'
+        's.textContent="提交失败："+(err.message||"网络异常")+"，请稍后重试。";'
+        '}).finally(function(){b.disabled=false; b.textContent="提 交";});'
+        '});'
+        '})();'
+        '</script>' % json.dumps(FEISHU_WEBHOOK)
+    )
     content = (
-        '<div class="Titleinfo"><h1 class="tit">客户反馈</h1>'
-        '</div>'
-        '%s'
-        '<div class="std-h2">提交入口</div>'
-        '<div class="card-grid">'
-        '<a class="card" href="/contact/"><div class="card-top"><span class="card-tag">反馈与勘误</span></div>'
-        "<h3>内容勘误与纠错</h3><p>发现与现行标准不一致的表述、计算口径偏差、条文引用错误，请告诉我们并注明依据文件与条款号。</p>"
-        '<div class="card-foot"><span>脚手架.cn</span><span class="card-more">前往 →</span></div></a>'
-        '<a class="card" href="/contact/"><div class="card-top"><span class="card-tag">内容合作</span></div>'
-        "<h3>内容合作与转载授权</h3><p>专题约稿、资料共建、整篇转载或用于对外培训材料，请先说明用途与内容方向。</p>"
-        '<div class="card-foot"><span>脚手架.cn</span><span class="card-more">前往 →</span></div></a>'
-        '<a class="card" href="/topics/rule/"><div class="card-top"><span class="card-tag">资料补充</span></div>'
-        "<h3>已公开但未收录的资料</h3><p>你手上有公开可查的规范解读、事故调查报告或地方实施细则，欢迎提供线索。</p>"
-        '<div class="card-foot"><span>脚手架.cn</span><span class="card-more">查看专题 →</span></div></a>'
-        '<a class="card" href="/sitemap/"><div class="card-top"><span class="card-tag">选题建议</span></div>'
-        "<h3>现场反复遇到但还没写清的问题</h3><p>本站采用选题队列制，选题来源以一线常见疑问为主，欢迎提出。</p>"
-        '<div class="card-foot"><span>脚手架.cn</span><span class="card-more">查看 →</span></div></a>'
-        "</div>"
-        % form_html
+        '<div class="Titleinfo"><h1 class="tit">客户反馈</h1></div>'
+        '%s' % form_html
     )
     body = inner_page(
         banner="/original/pan-contact.jpg",
@@ -1723,8 +1724,8 @@ def build_feedback(site, cats, posts, pages, orig):
     build_page(
         "feedback/index.html",
         title="客户反馈 - 脚手架.cn",
-        description="脚手架.cn 的读者反馈栏目：内容勘误、资料补充、分类建议与选题建议的处理路径与时效说明。",
-        keywords="脚手架.cn 反馈,内容勘误,资料补充,选题建议",
+        description="脚手架.cn 客户反馈表单。",
+        keywords="脚手架.cn,客户反馈,留言",
         canonical_path="/feedback/",
         nav_current="/feedback/",
         body_id="feedback",
