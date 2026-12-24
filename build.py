@@ -1735,30 +1735,20 @@ def build_feedback(site, cats, posts, pages, orig):
 
 
 def build_contact(site, cats, posts, pages, orig):
+    """联系我们：只保留本站联系方式与微信二维码。"""
     menu = [("读者反馈", "/feedback/"), ("联系我们", "/contact/")]
-    oc = orig.get("contact", {})
-    origin_block = ""
-    if oc.get("body"):
-        origin_block = (
-            '<div class="std-h2">原站联系方式</div>'
-            '<div class="SinglePage">%s</div>'
-            % orig_body(oc["body"])
-        )
     content = (
         '<div class="Titleinfo"><h1 class="tit">联系我们</h1></div>'
-        '<div class="SinglePage">%s</div>%s'
-        '<div class="std-h2">提交前请准备</div>'
-        '<div class="card-grid">'
-        '<div class="card"><div class="card-top"><span class="card-tag">一</span></div><h3>页面链接</h3>'
-        "<p>直接复制出问题的文章地址，我们按链接定位原文。</p></div>"
-        '<div class="card"><div class="card-top"><span class="card-tag">二</span></div><h3>原文摘录</h3>'
-        "<p>把有问题的两三句话原文贴出来，避免转述带来的偏差。</p></div>"
-        '<div class="card"><div class="card-top"><span class="card-tag">三</span></div><h3>你的依据</h3>'
-        "<p>标准条文写清标准号与条款号，地方要求写清文件名称与文号。</p></div>"
-        '<div class="card"><div class="card-top"><span class="card-tag">四</span></div><h3>使用场景</h3>'
-        "<p>一句话说明是哪个项目阶段遇到的，便于判断适用性。</p></div>"
-        "</div>"
-        % (pages.get("contact", {}).get("html", ""), origin_block)
+        '<div class="SinglePage">'
+        '<div class="table-scroll"><table><tbody>'
+        '<tr><th>联系人</th><td>孟先生</td></tr>'
+        '<tr><th>电话</th><td><a href="tel:17652523536">17652523536</a></td></tr>'
+        '<tr><th>电子邮件</th><td><a href="mailto:548827878@qq.com">548827878@qq.com</a></td></tr>'
+        '<tr><th>中文域名</th><td><a href="/">脚手架.cn</a></td></tr>'
+        '</tbody></table></div>'
+        '<div class="contact-qr"><img src="/skin/images/qrcode.jpg" alt="微信二维码">'
+        '<p>微信扫码联系</p></div>'
+        '</div>'
     )
     body = inner_page(
         banner="/original/pan-contact.jpg",
@@ -1772,8 +1762,8 @@ def build_contact(site, cats, posts, pages, orig):
     build_page(
         "contact/index.html",
         title="联系我们 - 脚手架.cn",
-        description="脚手架.cn 的内容合作、勘误反馈与资料补充联系方式，以及原站公开的联系方式原文。",
-        keywords="联系脚手架.cn,内容合作,勘误反馈,资料补充",
+        description="脚手架.cn 联系方式：孟先生，电话 17652523536，电子邮件 548827878@qq.com，微信扫码联系。",
+        keywords="联系脚手架.cn,孟先生,微信咨询",
         canonical_path="/contact/",
         nav_current="/contact/",
         body_id="contact",

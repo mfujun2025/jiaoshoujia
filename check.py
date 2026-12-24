@@ -561,7 +561,7 @@ def check_original():
             bad += 1
             err("原站栏目页缺失：%s" % path)
     if bad == 0:
-        ok("原站栏目正文（企业简介 / 联系方式 / 四条产品线）均已生成")
+        ok("原站栏目正文（企业简介 / 四条产品线）均已生成")
 
     # 4) 原站图片实体
     img_dir = PUBLIC / "original"

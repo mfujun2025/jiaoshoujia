@@ -740,7 +740,10 @@ figure, figcaption { margin: 0; padding: 0; }
 .fax-icon { background-position: 0 -65px; }
 .email-icon { background-position: 0 -99px; }
 .foot-focus { float: left; }
-.foot-focus .qrcode img { width: 120px; height: 120px; display: block; }
+.foot-focus .qrcode img { width: 120px; height: 120px; display: block; object-fit: contain; }
+.contact-qr { margin: 30px auto 0; text-align: center; }
+.contact-qr img { width: 220px; height: 220px; object-fit: contain; }
+.contact-qr p { margin-top: 10px; font-size: 14px; color: #666; }
 .foot-copytxt {
   border-top: solid 1px #333442; width: 1200px; padding: 20px 0; line-height: 22px;
   color: #64646d; margin: 0 auto; text-align: center; font-size: 12px;

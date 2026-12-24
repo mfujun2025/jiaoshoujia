@@ -127,7 +127,7 @@ python deploy.py --source
 | `/topics/` | 技术专题：五个主题说明页（不挂文章列表） |
 | `/topics/{rule,scheme,type,safe,case}/` | 规范与政策 / 专项方案 / 架体类型 / 安全与验收 / 事故案例 |
 | `/feedback/` | 客户反馈：原站表单字段 + 本站提交入口 |
-| `/contact/` | 联系我们：原站联系方式原文 + 本站反馈通道 |
+| `/contact/` | 联系我们：孟先生 / 17652523536 / 548827878@qq.com / 脚手架.cn + 微信二维码 |
 | `/standards/` | 规范标准资料库（可下载原文） |
 | `/search/` | 站内搜索 |
 | `/sitemap/` | HTML 版站点地图 |
