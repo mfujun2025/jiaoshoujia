@@ -842,10 +842,6 @@ def build_home(site, cats, posts, pages, orig):
             "架体选型、安全验收与事故案例复盘，按发布时间倒序统一放在新闻中心。"
             % len(posts)
         )
-    else:
-        # 原站公司简介段落照搬，但标明出处 —— 不能让读者误以为这是本站主体介绍
-        company_text = ("以下为原站「关于我们」栏目的原文介绍，"
-                        "原企业名已统一替换为脚手架.cn：\n" + company_text)
 
     body = render(
         "home.html",
@@ -1024,10 +1020,10 @@ def build_about(site, cats, posts, pages, orig):
 
 
 ABOUT_DESC = {
-    "/about/profile/": "原站企业简介原文，以及脚手架.cn 的站点定位说明。",
-    "/about/honor/": "原站企业荣誉栏目说明与本站收录口径。",
-    "/about/vod/": "原站企业视频栏目说明与本站按月更新的内容记录。",
-    "/about/factory/": "原站厂区一览栏目说明与本站信息架构说明。",
+    "/about/profile/": "脚手架.cn 企业简介与站点定位说明。",
+    "/about/honor/": "脚手架.cn 企业荣誉展示。",
+    "/about/vod/": "脚手架.cn 企业视频与内容记录。",
+    "/about/factory/": "脚手架.cn 厂区一览。",
 }
 
 
@@ -1128,7 +1124,7 @@ def build_products(site, cats, posts, pages, orig):
     build_page(
         "products/index.html",
         title="产品展示 - 脚手架.cn",
-        description="盘扣48系列、盘扣60系列、配套产品与盘扣附件四条产品线，内容与图片取自原站。",
+        description="盘扣48系列、盘扣60系列、配套产品与盘扣附件四条产品线介绍。",
         keywords="盘扣式脚手架,盘扣48系列,盘扣60系列,盘扣附件,配套产品",
         canonical_path="/products/",
         nav_current="/products/",
@@ -1307,23 +1303,8 @@ def build_case(site, cats, posts, pages, orig):
     """工程案例：原站的 3 个工程案例（图集 + 详情页）。"""
     menu = [("工程案例", "/case/")]
     items = orig.get("case", {}).get("items", [])
-    cards = []
-    for it in items:
-        cards.append(
-            '<a class="card" href="%s">'
-            '<span class="card-thumb"><img src="%s" alt="%s" loading="lazy"></span>'
-            '<div class="card-top"><span class="card-tag">工程案例</span>'
-            '</div>'
-            "<h3>%s</h3><p>%s</p>"
-            '<div class="card-foot"><span>脚手架.cn</span>'
-            '<span class="card-more">查看详情 →</span></div></a>'
-            % (it.get("url") or "#", orig_img(it.get("img_local")) or "/skin/images/ly1.jpg",
-               esc(it.get("alt") or it.get("title")), esc(it.get("title")),
-               esc("原站工程案例：%s" % (it.get("title") or "")))
-        )
-    cnt = len([q for q in posts if q["category"] == "case"])
     # 主体直接用原站 /case/ 的 ul.qylist（3 张案例图 + 标题 + 详情页链接），
-    # 去掉原站末尾的分页占位；本站说明放到案例后面。
+    # 去掉原站末尾的分页占位。
     origin_html = re.sub(r'<div class="Pages".*$', "",
                          orig_body(orig.get("case", {}).get("body", "")), flags=re.S)
     content = (
@@ -1344,7 +1325,7 @@ def build_case(site, cats, posts, pages, orig):
     build_page(
         "case/index.html",
         title="工程案例 - 脚手架.cn",
-        description="原站工程案例：泰州姜堰南绕城快速化改造工程项目等 3 个盘扣式脚手架应用案例。",
+        description="泰州姜堰南绕城快速化改造工程项目等 3 个盘扣式脚手架应用案例。",
         keywords="盘扣式脚手架工程案例,脚手架应用项目,泰州姜堰改造工程",
         canonical_path="/case/",
         nav_current="/case/",
@@ -1382,7 +1363,7 @@ def build_case(site, cats, posts, pages, orig):
         build_page(
             rel,
             title="%s - 工程案例 - 脚手架.cn" % (it.get("title") or "工程案例"),
-            description="原站工程案例详情：%s。" % (it.get("title") or ""),
+            description="%s 盘扣式脚手架应用案例。" % (it.get("title") or ""),
             keywords="盘扣式脚手架工程案例,%s" % (it.get("title") or ""),
             canonical_path="/" + url_,
             nav_current="/case/",
@@ -1435,8 +1416,7 @@ def build_news(site, cats, posts, pages, orig_news):
     build_page(
         "news/index.html",
         title="新闻中心 - 脚手架.cn",
-        description="脚手架.cn 的新闻中心，统一收录本站 %d 篇脚手架施工方案文章与原站 %d 篇资讯文章，按发布时间倒序排列，不做内容分类。"
-                    % (len(posts), len(orig_news)),
+        description="脚手架.cn 新闻中心，收录脚手架施工方案与行业资讯文章，按发布时间倒序排列。",
         keywords="脚手架新闻,脚手架施工方案资讯,全部文章,脚手架资讯中心",
         canonical_path="/news/",
         nav_current="/news/",
@@ -1464,7 +1444,7 @@ def build_news(site, cats, posts, pages, orig_news):
     build_page(
         "news/dynamics/index.html",
         title="公司动态 - 脚手架.cn",
-        description="原站公司动态文章与脚手架.cn 站点自身的更新动作记录。",
+        description="脚手架.cn 公司动态与最新资讯文章。",
         keywords="公司动态,盘扣式脚手架厂家动态,站点更新记录",
         canonical_path=DYN_CH,
         nav_current="/news/",
@@ -1507,7 +1487,7 @@ def build_news(site, cats, posts, pages, orig_news):
             rel,
             title="行业新闻 - 脚手架施工方案资讯 - 脚手架.cn" if page_no == 1
             else "行业新闻 第 %d 页 - 脚手架.cn" % page_no,
-            description="脚手架施工方案文章与原站行业新闻全部收录，共 %d 篇，按发布时间倒序排列，统一置于新闻中心，不做内容分类。" % len(items),
+            description="脚手架施工方案文章与行业新闻，共 %d 篇，按发布时间倒序排列。" % len(items),
             keywords="脚手架资讯,脚手架施工方案文章,脚手架规范解读,盘扣式脚手架行业新闻",
             canonical_path=cpath,
             nav_current="/news/",
@@ -2149,7 +2129,7 @@ def main():
                                            ("站点地图", "/sitemap/"), ("客户反馈", "/feedback/"),
                                            ("联系我们", "/contact/")]},
         {"title": "本站文章（%d 篇）" % len(art_links), "items": art_links},
-        {"title": "原站资讯（%d 篇）" % len(orig_links), "items": orig_links},
+        {"title": "资讯文章（%d 篇）" % len(orig_links), "items": orig_links},
     ]
     build_sitemap_page(SITE, cats, posts, pages, all_pages)
 
