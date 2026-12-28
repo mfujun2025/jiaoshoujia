@@ -952,7 +952,7 @@ def build_about(site, cats, posts, pages, orig):
         "about/index.html",
         title="关于我们 - 脚手架.cn",
         description="脚手架.cn 站点简介、收录与荣誉、更新记录与站点全景。",
-        keywords="脚手架.cn 简介,脚手架施工方案资讯站,站点说明",
+        keywords="脚手架.cn 简介,盘扣式脚手架厂家,盘扣脚手架供应商,脚手架配件",
         canonical_path="/about/",
         nav_current="/about/",
         body_id="about",

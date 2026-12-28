@@ -1,6 +1,6 @@
 # 脚手架.cn
 
-脚手架施工方案资讯站。纯静态站点，Python 构建，GitHub Pages 托管。
+盘扣式脚手架销售与施工方案资讯站。纯静态站点，Python 构建，GitHub Pages 托管。
 
 线上地址：<https://xn--kpuo4jd6z.cn/>
 
