@@ -78,7 +78,7 @@ def make_logo():
     d.text((122, 26), "脚手架", font=f_main, fill=SLATE)
     w = d.textlength("脚手架", font=f_main)
     d.text((122 + w + 2, 40), ".cn", font=f_dot, fill=BLUE)
-    d.text((124, 88), "施工方案资讯站", font=f_sub, fill=(150, 158, 168))
+    d.text((124, 88), "盘扣式脚手架销售", font=f_sub, fill=(150, 158, 168))
     return save(img, "logo.png")
 
 
