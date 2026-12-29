@@ -1,124 +1,10 @@
-/* 脚手架.cn — 复刻版前端脚本
-   一、首页轮播（对应原站 jQuery SuperSlide 的行为：淡入切换 + 左右箭头 + 圆点指示）
-   二、产品跑马灯（对应原站 jQuery kxbdMarquee：无缝左滚）
-   三、移动端导航展开/收起
-   四、站内搜索（/search/）
-   五、文章页自动目录
-*/
+/* 脚手架.cn — 前端脚本：站内搜索 + 文章目录 */
 (function () {
   'use strict';
 
-  /* ---------------- 一、首页轮播 ---------------- */
-  var slideBox = document.getElementById('slideBox');
-  if (slideBox) {
-    var items = slideBox.querySelectorAll('.bd li');
-    var dots = slideBox.querySelectorAll('.hd ul li');
-    var cur = 0;
-    var timer = null;
-    var DELAY = 5000;
-
-    function show(n) {
-      if (!items.length) return;
-      cur = (n + items.length) % items.length;
-      Array.prototype.forEach.call(items, function (li, i) {
-        li.classList.toggle('on', i === cur);
-      });
-      Array.prototype.forEach.call(dots, function (li, i) {
-        li.classList.toggle('on', i === cur);
-      });
-      // 文案层入场动画
-      var ban = slideBox.querySelectorAll('.banimg');
-      Array.prototype.forEach.call(ban, function (b, i) {
-        b.classList.toggle('on', i === cur);
-      });
-    }
-
-    function play() {
-      stop();
-      timer = setInterval(function () { show(cur + 1); }, DELAY);
-    }
-    function stop() {
-      if (timer) { clearInterval(timer); timer = null; }
-    }
-
-    var prev = slideBox.querySelector('.prev');
-    var next = slideBox.querySelector('.next');
-    if (prev) prev.addEventListener('click', function () { show(cur - 1); play(); });
-    if (next) next.addEventListener('click', function () { show(cur + 1); play(); });
-    Array.prototype.forEach.call(dots, function (dot, i) {
-      dot.addEventListener('click', function () { show(i); play(); });
-    });
-
-    slideBox.addEventListener('mouseenter', stop);
-    slideBox.addEventListener('mouseleave', play);
-
-    // 触摸滑动
-    var tx = 0;
-    slideBox.addEventListener('touchstart', function (e) {
-      tx = e.changedTouches[0].clientX; stop();
-    }, { passive: true });
-    slideBox.addEventListener('touchend', function (e) {
-      var dx = e.changedTouches[0].clientX - tx;
-      if (Math.abs(dx) > 40) { show(dx < 0 ? cur + 1 : cur - 1); }
-      play();
-    }, { passive: true });
-
-    show(0);
-    play();
-  }
-
-  /* ---------------- 二、产品跑马灯 ---------------- */
-  var marquee = document.getElementById('marquee1');
-  if (marquee) {
-    var list = marquee.querySelector('.qylist');
-    if (list && list.children.length > 1) {
-      var clone = list.cloneNode(true);
-      clone.setAttribute('aria-hidden', 'true');
-      // 克隆节点内的链接去掉焦点，避免读屏重复
-      Array.prototype.forEach.call(clone.querySelectorAll('a'), function (a) {
-        a.setAttribute('tabindex', '-1');
-      });
-      marquee.appendChild(clone);
-
-      var offset = 0;
-      var speed = 0.6;
-      var paused = false;
-      // 一份列表的宽度；内容为 [列表][克隆]，滚过一份后回到 0，实现无缝衔接
-      var W = Math.max(list.scrollWidth, list.offsetWidth);
-
-      function step() {
-        if (!paused) {
-          offset += speed;
-          if (offset >= W) { offset = 0; }
-          marquee.scrollLeft = offset;
-        }
-        requestAnimationFrame(step);
-      }
-      marquee.addEventListener('mouseenter', function () { paused = true; });
-      marquee.addEventListener('mouseleave', function () { paused = false; });
-      requestAnimationFrame(step);
-    }
-  }
-
-  /* ---------------- 三、移动端导航 ---------------- */
-  var openbtn = document.querySelector('.openbtn');
-  var navr = document.querySelector('.navr');
-  var closebtn = document.querySelector('.closebtn');
-  if (openbtn && navr) {
-    function toggleNav(force) {
-      var open = force !== undefined ? force : !navr.classList.contains('open');
-      navr.classList.toggle('open', open);
-      openbtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      document.body.style.overflow = open ? 'hidden' : '';
-    }
-    openbtn.addEventListener('click', function () { toggleNav(true); });
-    if (closebtn) closebtn.addEventListener('click', function () { toggleNav(false); });
-    openbtn.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleNav(true); }
-    });
-  }
-
-  /* ---------------- 四、站内搜索 ---------------- */
+  /* ------------------------------------------------------------------
+     一、站内搜索（/search/ 页面）
+     ------------------------------------------------------------------ */
   var form = document.getElementById('search-form');
   if (form) {
     var input = document.getElementById('q');
@@ -141,6 +27,7 @@
       });
     }
 
+    // 打分：标题命中权重最高，其次关键词、摘要、正文
     function score(item, tokens) {
       var t = (item.t || '').toLowerCase();
       var k = (item.k || '').toLowerCase();
@@ -156,7 +43,7 @@
         if (c.indexOf(w) > -1) s += 25;
         if (d.indexOf(w) > -1) s += 20;
         if (b.indexOf(w) > -1) s += 8;
-        if (s === 0) return 0;
+        if (s === 0) return 0;   // 所有词都须命中（AND 逻辑）
         total += s;
       }
       return total;
@@ -208,13 +95,12 @@
         return;
       }
 
-      resultsEl.innerHTML = hits.map(function (h) {
+      var html = hits.map(function (h) {
         var it = h.it;
         return '' +
-          '<a class="card" href="/news/industry/' + it.s + '/">' +
-            (it.th ? '<span class="card-thumb"><img src="/images/' + it.th + '" alt="" loading="lazy"></span>' : '') +
+          '<a class="card" href="/news/' + it.s + '/">' +
             '<div class="card-top">' +
-              '<span class="card-tag">资讯</span>' +
+              '<span class="card-tag">' + esc(it.cn) + '</span>' +
               '<span class="card-date">' + esc(it.d) + '</span>' +
             '</div>' +
             '<h3>' + highlight(it.t, tokens) + '</h3>' +
@@ -223,6 +109,8 @@
             '<span class="card-more">阅读全文 →</span></div>' +
           '</a>';
       }).join('');
+
+      resultsEl.innerHTML = html;
     }
 
     function runFromUrl() {
@@ -272,14 +160,16 @@
     window.__SCAFFOLD__ = { search: render, index: function () { return INDEX; } };
   }
 
-  /* ---------------- 五、文章页自动目录 ---------------- */
+  /* ------------------------------------------------------------------
+     二、文章页：自动生成目录
+     ------------------------------------------------------------------ */
   var body = document.getElementById('article-body');
   var toc = document.getElementById('toc');
   if (body && toc) {
     var hs = body.querySelectorAll('h2');
     if (hs.length >= 3) {
       var list = document.getElementById('toc-list');
-      var items2 = [];
+      var items = [];
       Array.prototype.forEach.call(hs, function (h, i) {
         var id = 'sec-' + (i + 1);
         h.id = id;
@@ -288,10 +178,19 @@
         a.href = '#' + id;
         a.textContent = h.textContent;
         li.appendChild(a);
-        items2.push(li);
+        items.push(li);
       });
-      items2.forEach(function (li) { list.appendChild(li); });
+      items.forEach(function (li) { list.appendChild(li); });
       toc.hidden = false;
     }
   }
+
+  /* ------------------------------------------------------------------
+     三、导航高亮当前栏目
+     ------------------------------------------------------------------ */
+  var path = location.pathname;
+  Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
+    var href = a.getAttribute('href');
+    if (href === '/' ? path === '/' : path.indexOf(href) === 0) a.classList.add('active');
+  });
 })();
