@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /search/
 
 Sitemap: https://xn--kpuo4jd6z.cn/sitemap.xml
