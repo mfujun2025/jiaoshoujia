@@ -1,0 +1,27 @@
+<!-- 内页：横幅 + 面包屑 + 左栏目 + 右正文（复刻原站 .bans / .intros / .trolf / .trorh 结构） -->
+<div class="bans">
+  <img src="{{BANNER}}" alt="{{PAGE_TITLE}}" width="1920" height="500">
+</div>
+<div class="intros">
+  <div class="w1200s">
+    <div class="wtop">
+      <div class="w1100">
+        <div class="about">
+          <p>{{PAGE_TITLE}}</p>
+          <p>{{PAGE_TITLE_EN}}</p>
+        </div>
+        <div class="link">
+          <span>您的位置：</span>{{BREADCRUMB}}
+        </div>
+      </div>
+    </div>
+    <div class="w1100">
+      <ul class="trolf">
+        {{SIDE_MENU}}
+      </ul>
+      <div class="trorh">
+{{CONTENT}}
+      </div>
+    </div>
+  </div>
+</div>
